@@ -1,50 +1,91 @@
 ---
 title: Introduction
-description: What your product does, who it's for, and where to start.
+description: Overview of vx3 — the developer-first Web3 and EVM development toolkit.
 sidebar:
-  order: 0
+  order: 1
 ---
 
-Describe your product in two sentences: what it does, and who it's for. A reader should know within ten seconds whether they're in the right place.
+# Introduction to vx3
 
-<Aside type="tip" title="This page is yours">
-  Edit `src/content/docs/index.mdx` and save. The page reloads with your changes.
-</Aside>
+`vx3` is a unified, developer-first toolkit designed to simplify and accelerate Ethereum and EVM-compatible decentralized application development. It operates both as an interactive command-line interface (**CLI**) and as a fully typed **TypeScript SDK**.
 
-## What you can do
+By bringing smart contract compilation, local telemetry, RPC proxying, multi-chain helpers, and ready-made UI components into a single coherent system, `vx3` eliminates the tooling fragmentation that typically burdens Web3 developers.
 
-List the three things people come here to do, in the words they would use.
-
-- Something a reader can accomplish on day one.
-- Something they'll need once they're up and running.
-- Something that makes your product different.
-
-## Get started
-
-Show the shortest path to something working. Name the prerequisites first, then one command or one click at a time.
-
-<Steps>
-  <Step title="Install">
-    ```sh
-    npm install your-package
-    ```
-  </Step>
-  <Step title="See it work">
-    Show the one result that proves the setup worked.
-  </Step>
-</Steps>
-
-## Add your next page
-
-Create a file beside this one. It joins the sidebar as soon as you save.
-
-```mdx title="src/content/docs/quickstart.mdx"
----
-title: Quickstart
-description: From nothing to a working setup in five minutes.
 ---
 
-Your first guide starts here.
+## What is vx3?
+
+In traditional Web3 development, building a simple dApp requires orchestrating multiple isolated tools: a contract compiler (Hardhat, Foundry, or standalone solc), a local proxy server to avoid leaking private keys, external block explorers to track gas prices and transactions, and custom frontend wallet integrations.
+
+`vx3` consolidates this entire development lifecycle into a cohesive developer experience:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                           vx3 Toolkit                           │
+├──────────────────┬─────────────────────────────┬────────────────┤
+│   CLI Tooling    │    Developer Cockpit & API  │  Frontend SDK  │
+│  • vx3 create    │    • Real-time Dashboard    │  • Typed SDK   │
+│  • VXC Compiler  │    • Local Helper Proxy     │  • React Hooks │
+│  • RPC Manager   │    • Gas & Block Telemetry  │  • <Payment /> │
+└──────────────────┴─────────────────────────────┴────────────────┘
 ```
 
-Before you publish, run `npx @cloudflare/nimbus-docs check` to catch mistakes before your readers do.
+---
+
+## Core Capabilities
+
+### 1. In-House Solidity Compiler (VXC)
+`vx3` bundles **VXC**, a custom built-in Solidity compiler with zero external system dependencies. It features automated import path remapping, Cancun EVM targeting, bytecode optimization, and instant artifact generation for contract ABIs and TypeScript type definitions.
+
+### 2. Real-Time Developer Cockpit
+The integrated cockpit provides instant visual telemetry during local development:
+- **Block & Network Monitoring**: Live tracking of block height, timestamps, and RPC health.
+- **Gas Fee Inspector**: Real-time tracking of base fee, priority fee, and EIP-1559 gas price fluctuations.
+- **SSE Activity Feed**: Streaming log of local transactions, contract compilations, and proxy events.
+
+### 3. Multi-Chain EVM Support (ethers.js v6)
+First-class support for Ethereum mainnet and testnets (Sepolia, Holesky) alongside Layer 2 networks including Arbitrum, Optimism, Polygon, and Base. Switch chains and manage custom RPC endpoints with automated health checks and failovers.
+
+### 4. Local Helper API Proxy
+A lightweight local API server that mediates between your frontend and the blockchain:
+- Proxy endpoints for `/api/block`, `/api/pay`, and `/api/status`
+- Secure transaction signing on the server side without exposing private keys in the browser
+- Server-Sent Events (SSE) for push notifications on transaction confirmations
+
+### 5. Drop-in React Components & Hooks
+Accelerate frontend development with pre-built UI components and React hooks available under `vx3/react`:
+- `<Payment />` ready-to-use checkout and payment modal
+- `useWallet` for multi-provider wallet connection state
+- `usePayment` for monitoring transaction lifecycles and confirmations
+
+### 6. Built-in Regulatory & Compliance Overviews
+Direct access to practical legal summaries covering crypto asset classifications, AML/KYC obligations, and token issuance rules across:
+- **Japan**: Payment Services Act (PSA) and Financial Instruments and Exchange Act (FIEA)
+- **European Union**: Markets in Crypto-Assets (MiCA) regulation and Transfer of Funds Rule
+- **United States**: SEC token classification framework and CFTC jurisdictional guidance
+
+---
+
+## Architecture at a Glance
+
+| Layer | vx3 Component | Key Features |
+| :--- | :--- | :--- |
+| **Smart Contracts** | VXC Compiler | In-house compiler, Cancun targeting, opcode optimization |
+| **Local Runtime** | Dev Cockpit & API Proxy | Real-time browser dashboard, SSE logs, secure RPC proxy |
+| **Client / SDK** | TypeScript SDK & React | Typed contract interaction, `<Payment />` modal, wallet hooks |
+| **Infrastructure** | Multi-RPC & IPFS | Endpoint failover, latency telemetry, content resolution |
+| **Compliance** | Legal Reference Engine | Regional token regulatory summaries (JP / EU / US) |
+
+---
+
+## Next Steps
+
+To install `vx3` and run your first project, head over to the step-by-step setup guide:
+
+- [Getting Started](/getting-started) — Install the CLI, scaffold a project, compile contracts, and launch the dev cockpit.
+- [Frontend Components](/components) — Ready-to-use, copy-pasteable Web3 UI components for React and Vue 3.
+- [Agent Skills](/skills) — Official skills for Claude Code, Cursor, Antigravity, and other AI agents.
+- [Why vx3?](/why-vx3) — In-depth architectural comparison against traditional fragmented stacks.
+- [Command Reference](/commands) — Complete reference for all CLI commands and options.
+- [API Reference](/api) — Programmatic SDK reference for TypeScript, Node.js, and React.
+- [Crypto Regulations Guide](/legal) — Practical regulatory overview for Web3 builders.

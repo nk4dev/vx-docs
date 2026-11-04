@@ -1,0 +1,75 @@
+---
+title: Why vx3?
+description: Understand the motivation, advantages, and architecture behind vx3 for modern Web3 development.
+sidebar:
+  order: 3
+---
+
+# Why vx3?
+
+Building Web3 applications today often requires juggling dozens of disparate tools, libraries, and configurations. Setting up a basic project usually involves configuring Hardhat or Foundry, wiring up ethers.js or viem, managing RPC provider keys, spinning up local test nodes, and writing complex React wallet connection code from scratch.
+
+**`vx3`** is built to eliminate this tooling sprawl by providing a unified, developer-first toolkit that spans the entire Web3 development lifecycle.
+
+---
+
+## The Problem: Web3 Tooling Fragmentation
+
+A typical decentralized application (dApp) workflow requires:
+
+1. **Framework Sprawl**: Juggling separate CLIs for contract compilation, testing, and deployment.
+2. **Boilerplate RPC & State Handling**: Writing custom proxy code to avoid exposing private keys or handling CORS when interacting with local nodes.
+3. **Complex Frontend Integration**: Implementing repetitive wallet connection logic, payment flows, error handling, and transaction lifecycle states.
+4. **Disjointed Debugging Tools**: Switching between terminal outputs, block explorers, and network tabs just to monitor simple gas prices or local transactions.
+
+---
+
+## The Solution: A Unified Toolkit
+
+`vx3` brings everything into a single, cohesive developer experience that works both as an interactive **CLI** and as a fully typed **TypeScript SDK**.
+
+### 1. Unified CLI & Programmatic SDK
+Every command available in the `vx3` CLI has a direct TypeScript counterpart in the SDK:
+- Scaffold projects: `vx3 create`
+- Start local helper proxy: `vx3 api`
+- Inspect current gas prices: `vx3 gas` or `vx.getGasFees()`
+- Send payments: `vx3 pay` or `vx.payment.sendPayment()`
+- Mint NFTs: `vx3 nft mint` or `vx.mintNFT()`
+
+### 2. VXC — Custom In-House Solidity Compiler
+Instead of wrestling with heavy compiler dependencies, `vx3` bundles **VXC**, a custom Solidity compiler with its own lexer, import resolver, and artifact pipeline. Compile contracts instantly with `vx3 compile <contract.sol>`.
+
+### 3. Real-Time Developer Dashboard (`vx3 dash`)
+`vx3 dash` launches an instant, real-time developer dashboard on port `4000`. Monitor:
+- Current block numbers and RPC health
+- Real-time gas price fluctuations (base fee, priority fee)
+- Server-Sent Events (SSE) activity log for local transactions
+
+### 4. Drop-in React Components & Hooks
+Import `<Payment />` and hooks like `usePayment` and `useWallet` directly from `vx3/react`. Build payment modals, connect wallets, and track on-chain transaction progress with zero boilerplate.
+
+### 5. Local API Server (`vx3 api`)
+A lightweight proxy server that handles `/api/pay`, `/api/block`, and `/api/status`. Keep private keys secure on the backend and avoid exposing signing keys to the browser.
+
+---
+
+## Comparison: Traditional Setup vs. vx3
+
+| Capability | Traditional Web3 Stack | vx3 |
+| :--- | :--- | :--- |
+| **Solidity Compilation** | Hardhat / Foundry / solc setup | Built-in `vx3 compile` (VXC) |
+| **Local Proxy & Events** | Custom Express / Next.js server | `vx3 api` with SSE activity logs |
+| **Developer Dashboard** | External block explorer / custom UI | Instant visual dashboard (`vx3 dash`) |
+| **Gas Fee Monitoring** | Custom ethers calls / API subscription | `vx3 gas` & SDK `getGasFees()` |
+| **Payment UI** | Custom Web3Modal / wagmi wiring | Ready-made `<Payment />` and hooks |
+| **IPFS Fetching** | Dedicated IPFS client / gateway setup | `vx3 ipfs fetch <cid>` |
+
+---
+
+## Next steps
+
+- [Getting Started](/getting-started) — Complete guide to installation, commands, and setup.
+- [Introduction](/intro) — Overview of the vx3 toolkit and core components.
+- [Command Reference](/commands) — Explore all available CLI commands.
+- [API Reference](/api) — Use `vx3` from TypeScript and React.
+- [Crypto Regulations Guide](/legal) — Learn about legal frameworks across Japan, the EU, and the US.

@@ -1,0 +1,213 @@
+---
+title: Getting Started
+description: Complete installation and command walkthrough to set up vx3 and build EVM applications.
+sidebar:
+  order: 2
+---
+
+# Getting Started with vx3
+
+This guide consolidates all installation methods and essential CLI commands to get you from an empty directory to a fully configured Web3 development environment in minutes.
+
+---
+
+## Prerequisites
+
+Before installing `vx3`, ensure your system meets the following requirements:
+
+- **Runtime**: [Bun](https://bun.sh/) 1.0 or higher (recommended), or [Node.js](https://nodejs.org/) 18.0.0 or higher
+- **Package Manager**: `bun` (recommended), `npm`, `pnpm`, or `yarn`
+- **Operating System**: macOS, Linux, or Windows (WSL recommended)
+
+---
+
+## Installation
+
+You can install `vx3` globally, add it as a project dependency, execute it on the fly with `bunx` or `npx`, or build it directly from source. Bun is recommended as the standard runtime for maximum speed and simplicity.
+
+### Option A: Global Installation (Recommended)
+
+Install the CLI globally with your preferred package manager:
+
+```bash
+# Using bun (recommended)
+bun add -g vx3
+
+# Using npm
+npm install -g vx3
+
+# Using pnpm
+pnpm add -g vx3
+
+# Using yarn
+yarn global add vx3
+```
+
+### Option B: Local Project Dependency
+
+If you want to pin `vx3` to a specific project repository:
+
+```bash
+bun add vx3
+# or: npm install vx3 / pnpm add vx3 / yarn add vx3
+```
+
+### Option C: Zero-Install via bunx or npx
+
+Run any `vx3` command directly without installing:
+
+```bash
+# Using bun (recommended)
+bunx vx3 <command>
+
+# Using npx
+npx vx3 <command>
+```
+
+### Option D: Build from Source
+
+To compile the latest bleeding-edge version from source using Bun:
+
+```bash
+git clone https://github.com/nk4dev/vx
+cd vx
+bun i
+bun run build
+bun link        # Exposes the `vx3` binary globally
+```
+
+### Verify the Installation
+
+Confirm that the binary is available on your `$PATH`:
+
+```bash
+vx3 --version
+```
+
+Output:
+```text
+vx3 v0.1.0 (EVM Cancun ready)
+```
+
+---
+
+## Step-by-Step Command Walkthrough
+
+Here is the recommended workflow to set up, configure, compile, and run your local development cockpit.
+
+### Step 1: Scaffold a Project (`vx3 create`)
+
+Create a pre-configured Web3 application with Vite, React, TypeScript, and Hardhat:
+
+```bash
+vx3 create my-dapp --template react
+```
+
+Navigate into your project folder:
+
+```bash
+cd my-dapp
+```
+
+The template generates:
+- `src/`: React frontend with pre-configured wallet connectors and `vx3/react` hooks
+- `contracts/`: Sample smart contracts (`Vault.sol`, `Token.sol`)
+- `hardhat.config.ts`: Hardhat configuration matching `vx3` conventions
+
+### Step 2: Initialize RPC Endpoints (`vx3 rpc init`)
+
+Set up default RPC endpoints for Ethereum mainnet, Sepolia, Arbitrum, and Polygon:
+
+```bash
+vx3 rpc init
+```
+
+To list and verify configured endpoints:
+
+```bash
+vx3 rpc list
+```
+
+### Step 3: Compile Smart Contracts with VXC (`vx3 compile`)
+
+`vx3` includes **VXC**, a custom built-in Solidity compiler with zero external dependencies. Compile your contracts directly:
+
+```bash
+vx3 compile contracts/Vault.sol --optimize 200
+```
+
+VXC automatically:
+- Resolves contract import paths and remappings
+- Targets the EVM Cancun instruction set
+- Emits artifacts and TypeScript contract typings into `artifacts/`
+
+### Step 4: Check Real-Time Gas Fees (`vx3 gas`)
+
+Query current base and priority gas fees against your active RPC endpoint:
+
+```bash
+vx3 gas
+```
+
+Example output:
+```text
+Network: Sepolia (Chain ID: 11155111)
+Base Fee:     14.2 gwei
+Priority Fee:  1.5 gwei
+EIP-1559:     Supported
+```
+
+### Step 5: Start the Local Helper API Proxy (`vx3 api`)
+
+Spin up the local API proxy server to handle backend payments, block queries, and status checks without exposing private keys:
+
+```bash
+vx3 api --debug
+```
+
+This starts the API listener at `http://localhost:8545/api` with full debug request logging.
+
+### Step 6: Launch the Developer Cockpit (`vx3 dash`)
+
+Open the real-time visual dashboard in your browser:
+
+```bash
+vx3 dash --open
+```
+
+This connects to `http://localhost:8545/dash` and streams:
+- **Block Explorer**: Live block height, timestamps, and hash feeds
+- **Gas Fee Inspector**: Real-time base fee and priority fee telemetry
+- **RPC Health**: Roundtrip latency metrics and failover states
+- **SSE Activity Feed**: Transaction lifecycle logs and compiler notices
+
+### Step 7: Send Payments via the TypeScript SDK
+
+You can also import `vx3` programmatically into your application backend or script:
+
+```typescript
+import { vx } from "vx3";
+
+// 1. Fetch live network fees
+const gas = await vx.getGasFees();
+console.log(`Current base fee: ${gas.baseFee} gwei`);
+
+// 2. Submit an optimized payment transaction
+const receipt = await vx.payment.sendPayment({
+  to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+  amountEth: "0.05",
+});
+
+console.log(`Payment confirmed in block #${receipt.blockNumber}`);
+```
+
+---
+
+## Next Steps
+
+Now that you have your environment set up and know the core commands:
+
+- [Why vx3?](/why-vx3) — Learn about the architectural motivation and how vx3 simplifies dApp development.
+- [Command Reference](/commands) — Comprehensive flags and options for all CLI commands.
+- [API Reference](/api) — Detailed SDK documentation and React UI components.
+- [Crypto Regulations Guide](/legal) — Key regulatory insights for token developers.

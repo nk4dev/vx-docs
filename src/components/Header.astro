@@ -5,6 +5,7 @@ import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
 import { Button } from "./ui/button";
 import { LinkButton } from "./ui/link-button";
 import { ThemeToggle } from "./ui/theme-toggle";
+import LanguageToggle from "./LanguageToggle.astro";
 import SearchTrigger from "./ui/search/SearchTrigger.astro";
 import { config } from "virtual:nimbus/config";
 import { getCollectionUrl, getSidebarSections, stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
@@ -30,8 +31,15 @@ const { collection, showSidebar = true, sections: sectionsProp } = Astro.props;
 
 // Normalize trailing slash so isActive matches sidebar hrefs.
 const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
+const isJa = currentSlug === "/ja" || currentSlug.startsWith("/ja/");
 const sidebarSections =
   sectionsProp ?? (await getSidebarSections(currentSlug, { collection }));
+// Filter sections by current language
+const filteredSidebarSections = (sidebarSections ?? []).filter((s) => {
+  if (isJa) return s.href === "/ja" || s.href?.startsWith("/ja/");
+  return s.href !== "/ja" && !s.href?.startsWith("/ja/");
+});
+
 // An API reference beside the docs isn't in the docs sidebar, so the docs and
 // each reference become the tabs. A reference served at the root is the site.
 const apiHrefs = (
@@ -43,11 +51,11 @@ const activeApi = apiHrefs
   .filter(({ href }) => currentSlug === mountOf(href) || currentSlug.startsWith(`${mountOf(href)}/`))
   .sort((a, b) => b.href.length - a.href.length)[0];
 const sections =
-  sidebarSections.length >= 2 || sectionsProp || apiHrefs.length === 0
-    ? sidebarSections
+  filteredSidebarSections.length >= 2 || sectionsProp || apiHrefs.length === 0
+    ? filteredSidebarSections
     : [
         // A page outside every collection (the 404) is in neither tab.
-        { label: "Docs", href: "/", isActive: activeApi === undefined && collection !== undefined },
+        { label: isJa ? "ドキュメント" : "Docs", href: isJa ? "/ja/intro" : "/intro", isActive: activeApi === undefined && collection !== undefined },
         ...apiHrefs.map((api) => ({
           label: apiHrefs.length === 1 ? "API reference" : (api.entry.label ?? api.entry.collection),
           href: api.href,
@@ -55,30 +63,32 @@ const sections =
         })),
       ];
 const showSections = sections.length >= 2;
-const homeHref = withBase("/", import.meta.env.BASE_URL);
+const homeHref = withBase(isJa ? "/ja" : "/", import.meta.env.BASE_URL);
 const resolveSectionHref = (href: string): string =>
   withBase(href, import.meta.env.BASE_URL);
 ---
 
 <header class="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg">
-  <div class="mx-auto flex items-center justify-between gap-3 h-14 px-4 lg:px-6">
-    <div class="flex items-center gap-3 min-w-0">
+  <div class="mx-auto flex items-center justify-between gap-2 sm:gap-3 h-14 px-3 sm:px-4 lg:px-6">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
       <slot name="brand">
-        {/* The mark alone; the site title stays as the link's accessible name. */}
-        <a href={homeHref} class="flex shrink-0 items-center text-foreground transition-opacity hover:opacity-70">
-          <Logo class="h-5 w-8 shrink-0" />
+        <a href={homeHref} class="flex shrink-0 items-center gap-2 sm:gap-2.5 text-foreground transition-opacity hover:opacity-80 no-underline">
+          <div class="flex items-center justify-center p-1 rounded-md bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+            <Logo class="h-4.5 w-4.5 shrink-0" />
+          </div>
+          <span class="font-bold text-base tracking-tight font-mono">vx<span class="text-cyan-500">3</span></span>
           <span class="sr-only">{config.title}</span>
         </a>
       </slot>
 
       {showSections && (
-        <nav aria-label="Sections" class="hidden md:flex items-center gap-1 ms-4 ps-4 border-s border-border h-6 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <nav aria-label="Sections" class="hidden md:flex items-center gap-1 ms-3 ps-3 sm:ms-4 sm:ps-4 border-s border-border h-6 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {sections.map((section) => (
             <a
               href={resolveSectionHref(section.href)}
               aria-current={section.isActive ? "page" : undefined}
               class:list={[
-                "px-2 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
+                "px-2.5 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
                 section.isActive
                   ? "text-foreground bg-accent"
                   : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
@@ -91,7 +101,7 @@ const resolveSectionHref = (href: string): string =>
       )}
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
       <slot name="actions" />
       {config.search !== false && <SearchTrigger />}
       {config.github && (
@@ -108,6 +118,7 @@ const resolveSectionHref = (href: string): string =>
           <Icon name="ph:github-logo" class="w-4 h-4" />
         </LinkButton>
       )}
+      <LanguageToggle />
       <ThemeToggle />
       {showSidebar && (
         <Button
@@ -124,13 +135,13 @@ const resolveSectionHref = (href: string): string =>
   </div>
   {/* Phones: the tabs on a row of their own under the bar. */}
   {showSections && (
-    <nav aria-label="Sections" data-nb-header-tabs class="md:hidden flex items-center gap-1 h-10 px-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label="Sections" data-nb-header-tabs class="md:hidden flex items-center gap-1.5 h-9 px-3 border-t border-border/40 bg-card/50 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {sections.map((section) => (
         <a
           href={resolveSectionHref(section.href)}
           aria-current={section.isActive ? "page" : undefined}
           class:list={[
-            "px-2 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
+            "px-2.5 py-1 rounded-md text-xs font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
             section.isActive
               ? "text-foreground bg-accent"
               : "text-muted-foreground hover:text-foreground hover:bg-accent/60",

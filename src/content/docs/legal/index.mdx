@@ -1,0 +1,79 @@
+---
+title: Crypto Asset Regulations
+description: Overview of crypto asset and Web3 legal frameworks across Japan, the European Union, and the United States.
+sidebar:
+  order: 1
+---
+
+# Crypto Asset Regulations (Japan, EU, US)
+
+When designing, building, and deploying Web3 applications, tokens, stablecoins, or NFT products, understanding the regulatory and compliance landscape across key jurisdictions is essential.
+
+Different jurisdictions enforce significantly different definitions, licensing requirements, consumer protection rules, and stablecoin standards.
+
+This guide provides an overview of crypto asset regulations across three major global markets — **Japan**, the **European Union (EU)**, and the **United States (US)** — and guides you to comprehensive deep-dive pages for each region.
+
+<Aside type="note">
+Regulatory requirements and official guidance change continuously. Please check the official websites of each country for detailed information.
+</Aside>
+
+## Regional Guides
+
+Explore the detailed legal analysis, licensing rules, and regulatory trends for each jurisdiction:
+
+<CardGrid>
+  <Card title="Japan" href="/legal/japan" icon="ph:buildings">
+    Learn about the **Payment Services Act (PSA)**, the **Financial Instruments and Exchange Act (FIEA)**, mandatory cold-wallet segregation (95%+), the 2023 stablecoin regime ("Electronic Payment Instruments"), and travel rule enforcement.
+  </Card>
+  <Card title="European Union" href="/legal/eu" icon="ph:globe">
+    Explore the landmark **Markets in Crypto-Assets (MiCA)** regulation, providing a unified passportable licensing regime across all 27 EU member states (CASP, EMT, and ART tokens), and the **Transfer of Funds Regulation (TFR)**.
+  </Card>
+  <Card title="United States" href="/legal/us" icon="ph:bank">
+    Understand the multi-agency regulatory approach involving the **SEC (Howey Test for securities)**, **CFTC (commodities supervision)**, **FinCEN (AML/BSA rules)**, state-level BitLicense, and the comprehensive **FIT21 bill**.
+  </Card>
+</CardGrid>
+
+---
+
+## High-Level Comparison of Regulatory Frameworks
+
+| Aspect | Japan | European Union | United States |
+| :--- | :--- | :--- | :--- |
+| **Primary Legislation** | Payment Services Act (PSA), FIEA, Act on Prevention of Transfer of Criminal Proceeds | MiCA (Regulation 2023/1114), TFR (Regulation 2023/1113) | Securities Act (1933), Exchange Act (1934), Commodity Exchange Act, Bank Secrecy Act, state laws |
+| **Key Regulators** | Financial Services Agency (FSA), JVCEA | ESMA (securities), EBA (banking), National Competent Authorities (NCAs) | SEC, CFTC, FinCEN, state banking/financial departments (NYDFS) |
+| **Regulatory Philosophy** | Early bespoke statutory frameworks with strict registration & segregation | Unified single-market framework (MiCA passporting) with legal certainty | Enforcement-led application of existing federal laws, transitioning to comprehensive statutory reform (FIT21) |
+| **Operator License** | Crypto Asset Exchange Service Provider (CAESP) | Crypto-Asset Service Provider (CASP) authorization | Federal MSB registration, State Money Transmitter Licenses, NY BitLicense |
+| **Stablecoin Rules** | Defined as "Electronic Payment Instruments" (Trust, Bank deposit, or Funds transfer models) | Classified into EMTs (E-Money Tokens) and ARTs (Asset-Referenced Tokens) with strict reserve standards | State-by-state money transmission rules; federal payment stablecoin legislation pending |
+| **Travel Rule** | Enforced since June 2023 under JVCEA rules and statutory guidance | Enforced via TFR with zero threshold (applies to all transaction amounts) | Enforced by FinCEN for transactions of $3,000 and above |
+
+---
+
+## Practical Considerations for Developers & Builders
+
+Depending on your application's architecture and target audience, different regulatory considerations apply:
+
+### 1. Integrating Payments & Transfers
+- **Japan**: Handling or issuing stablecoins pegged to fiat requires compliance with the "Electronic Payment Instruments" framework. Intermediary services may require registration as an Electronic Payment Instruments Dealing Service.
+- **EU**: Fiat-referenced stablecoins are categorized as EMTs, requiring authorization as a credit institution or electronic money institution (EMI).
+- **US**: Custodial payment relayers often qualify as money transmitters under state law and MSBs under federal law, requiring compliance with AML/KYC obligations.
+
+### 2. Token Issuance & Capital Formation
+- **US**: Subject to rigorous scrutiny under the **Howey Test**. If a token is deemed an "investment contract" (security), offering it to US persons without registration or an exemption (e.g., Regulation D) violates federal securities laws.
+- **Japan**: Investment-oriented tokens fall under the FIEA as "Electronically Recorded Transferable Rights" (security tokens / STOs). Utility tokens fall under the Payment Services Act.
+- **EU**: Under MiCA, offering crypto assets to the public requires drafting, notifying, and publishing a standardized crypto-asset white paper.
+
+### 3. Custody & Wallet Services
+- **Non-Custodial vs. Custodial**: Software-only non-custodial (self-hosted) wallets where users retain exclusive control of their private keys generally face lower regulatory burdens than custodial services holding user funds.
+- **Custody Requirements**: Operating a custodial service requires CAESP registration in Japan, CASP authorization in the EU, or trust charters / BitLicense in the US.
+
+---
+
+<Aside type="caution" title="Legal Disclaimer">
+This documentation is provided solely for informational and educational purposes and does not constitute legal, financial, or regulatory advice. Regulatory landscapes change rapidly; please check the official websites of each country for detailed information. Builders and projects should always consult qualified legal counsel in each target jurisdiction before deploying applications or issuing tokens.
+</Aside>
+
+## Next steps
+
+- [Crypto Regulations in Japan](/legal/japan)
+- [Crypto Regulations in the EU (MiCA & TFR)](/legal/eu)
+- [Crypto Regulations in the United States](/legal/us)

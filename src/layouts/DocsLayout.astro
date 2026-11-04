@@ -17,6 +17,7 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Pagination } from "@/components/ui/pagination";
 import { ImageZoom } from "@/components/ui/image-zoom";
 import { PageActions } from "@/components/ui/page-actions";
+import ShareButtons from "@/components/ShareButtons.astro";
 import ConnectMcp from "@/components/ConnectMcp.astro";
 import { capabilities } from "virtual:nimbus/agent-capabilities";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +50,7 @@ const currentSiblingUrl = versionAlternates?.canonical?.url
   ? withBase(versionAlternates.canonical.url, import.meta.env.BASE_URL)
   : null;
 const homeHref = withBase("/", import.meta.env.BASE_URL);
+const isJa = Astro.url.pathname.includes("/ja") || (Boolean(entryId) && String(entryId).startsWith("ja/"));
 
 // Page-body attribute resolution:
 //   - If the user opted out via `searchable: false` (or `noindex: true`
@@ -253,10 +255,14 @@ const showToc = headings !== false && (hasToc || headings.length > 0);
                 <article class="docs-content max-w-none">
                   <slot />
                 </article>
+
+                {/* Share Buttons */}
+                <ShareButtons title={title} locale={isJa ? "ja" : "en"} class="mt-10 mb-4" />
+
                 {hasContentFooter ? (
                   <slot name="content-footer" />
                 ) : editUrl && (
-                  <div class="mt-8 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div class="mt-4 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <a href={editUrl} class="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors no-underline" target="_blank" rel="noopener">
                       <Icon name="ph:pencil-simple" class="w-3.5 h-3.5" />
                       Edit this page
@@ -265,6 +271,40 @@ const showToc = headings !== false && (hasToc || headings.length > 0);
                 )}
               </div>
               {hasPagination ? <slot name="pagination" /> : <Pagination prevNext={prevNext} />}
+
+              {/* Site Footer */}
+              <footer class="mt-12 pt-6 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-foreground">vx3</span>
+                  <span>•</span>
+                  <a
+                    href="https://nknighta.me/?utm_source=vx3_docs&utm_medium=footer&utm_campaign=vx3"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
+                  >
+                    developed by nk4dev
+                  </a>
+                </div>
+                <div class="flex items-center gap-3">
+                  <a
+                    href={withBase(isJa ? "/ja/sitemap" : "/sitemap", import.meta.env.BASE_URL)}
+                    class="hover:text-foreground transition-colors no-underline text-xs"
+                  >
+                    {isJa ? "サイトマップ" : "Sitemap"}
+                  </a>
+                  <span class="text-border select-none" aria-hidden="true">•</span>
+                  <a
+                    href={withBase("/llms.txt", import.meta.env.BASE_URL)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 font-mono text-[11px] px-1.5 py-0.5 rounded border border-border/70 hover:border-foreground/40 hover:text-foreground transition-colors no-underline text-muted-foreground"
+                  >
+                    <Icon name="ph:robot" class="w-3 h-3 text-cyan-500" />
+                    <span>llms.txt</span>
+                  </a>
+                </div>
+              </footer>
             </div>
           </main>
 
@@ -293,9 +333,11 @@ const showToc = headings !== false && (hasToc || headings.length > 0);
     >
       <div data-mobile-sidebar-panel class="flex h-full w-(--nb-sidebar-width) max-w-[85vw] -translate-x-full flex-col border-e border-border bg-card transition-transform duration-250 ease-out group-data-[state=open]:translate-x-0 rtl:translate-x-full rtl:group-data-[state=open]:translate-x-0 motion-reduce:transition-none">
         <div class="sticky top-0 z-[1] flex items-center justify-between border-b border-border bg-card px-4 py-3">
-          {/* The logo, as in the header; the site title stays as its accessible name. */}
-          <a href={homeHref} class="flex items-center text-foreground transition-opacity hover:opacity-70">
-            <Logo class="h-5 w-8 shrink-0" />
+          <a href={homeHref} class="flex items-center gap-2.5 text-foreground transition-opacity hover:opacity-80 no-underline">
+            <div class="flex items-center justify-center p-1 rounded-md bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+              <Logo class="h-4.5 w-4.5 shrink-0" />
+            </div>
+            <span class="font-bold text-base tracking-tight font-mono">vx<span class="text-cyan-500">3</span></span>
             <span class="sr-only">{config.title}</span>
           </a>
           <button data-close-sidebar class="flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors" aria-label="Close sidebar">

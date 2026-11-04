@@ -11,5 +11,131 @@
       "@/*": "src/*"
     }
   },
-  "components": []
+  "components": [
+    {
+      "slug": "cn",
+      "type": "registry:lib",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:7c54894573a1398333b41a63838db5de40ba05ad3fdb71048414baf912bb0070",
+      "files": [
+        "src/lib/cn.ts"
+      ],
+      "fileHashes": {
+        "src/lib/cn.ts": "sha256:4575f5bcc29804b00c7cc1e3090aec2194b462bdd3c33a5620dc47d09bfe26d8"
+      }
+    },
+    {
+      "slug": "tabs",
+      "type": "registry:ui",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:e6b75eb23e600145ddb631e1168e574275d1b9247c990de78cd7376bda21abf4",
+      "files": [
+        "src/components/ui/tabs/TabItem.astro",
+        "src/components/ui/tabs/Tabs.astro",
+        "src/components/ui/tabs/TabsContent.astro",
+        "src/components/ui/tabs/TabsList.astro",
+        "src/components/ui/tabs/TabsTrigger.astro",
+        "src/components/ui/tabs/index.ts",
+        "src/components/ui/tabs/tabs.client.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/tabs/TabItem.astro": "sha256:2e50575af243048f782fed97a0427ea488078167807fa10ea07224693ea75e93",
+        "src/components/ui/tabs/Tabs.astro": "sha256:ca16127187c64d331709bbbe802b98ec2c35f181d3a63624b3ce5a4a0e710fc2",
+        "src/components/ui/tabs/TabsContent.astro": "sha256:09097b39878eb3a5051cd8808af4d57f84529843e2960c2c26be4036c675c5f5",
+        "src/components/ui/tabs/TabsList.astro": "sha256:e866397712972ed358f614db8255703bc3d8ac467c13c9357559e15f1ace5f8c",
+        "src/components/ui/tabs/TabsTrigger.astro": "sha256:279ba7ae408b94b0ddfdaa4e7e1d626c8cb1962193b13f74f9a53a94cd0db84d",
+        "src/components/ui/tabs/index.ts": "sha256:615ab4d31674507cd23d7ccb151501e3e06c91faed604eeeba86b6ae804b5d86",
+        "src/components/ui/tabs/tabs.client.ts": "sha256:a67e390f8b8e03f383c8ca26f1f15dc3a49488eba97f8870b94631dd2164d1bc"
+      }
+    },
+    {
+      "slug": "steps",
+      "type": "registry:ui",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:b33ee61af7d30717b505bc09370e477cb230e16ae0f93713595188fdcb44eb11",
+      "files": [
+        "src/components/ui/steps/Step.astro",
+        "src/components/ui/steps/Steps.astro",
+        "src/components/ui/steps/index.ts",
+        "src/components/ui/steps/steps.client.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/steps/Step.astro": "sha256:492c47e21d04563cc61e30ba8f9aea260c5c40df64f3022040356a7d713f314e",
+        "src/components/ui/steps/Steps.astro": "sha256:076fb2b28633152a2bde703cd786df2566d537f867de74c76a8041276faf2902",
+        "src/components/ui/steps/index.ts": "sha256:cfd62a8be7b9fefe9c973032d5074e4a053fb3db80e93a6480461ce310e0e423",
+        "src/components/ui/steps/steps.client.ts": "sha256:6100da08567cd636866ad38bd44435ff68d92157ab817cc59dde85c89d8a0513"
+      }
+    },
+    {
+      "slug": "aside",
+      "type": "registry:ui",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:26777a6258c37d878cfe49d9cc65712f662a8a907b61e9707e846cd4ec7bd06e",
+      "files": [
+        "src/components/ui/aside/Aside.astro",
+        "src/components/ui/aside/index.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/aside/Aside.astro": "sha256:20abcba2817feab6f587f8a5313c3998cca451b796f22c8c13b5ca46c9288cef",
+        "src/components/ui/aside/index.ts": "sha256:32dddefcb86f801bc3b76b81e6dd8740ffc83d359817f7f0d12e6771c7ad89b4"
+      }
+    },
+    {
+      "slug": "file-tree",
+      "type": "registry:ui",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:906c84956387d5f1ff8902959604fca8fb46ca6ee5945ff37c109d3954c9ac17",
+      "files": [
+        "src/components/ui/file-tree/FileTree.astro",
+        "src/components/ui/file-tree/file-tree.client.ts",
+        "src/components/ui/file-tree/index.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/file-tree/FileTree.astro": "sha256:bbd039c20afb5a8669fe2bb96b0b08038004c2b2b4239ed21c1a09b134d00523",
+        "src/components/ui/file-tree/file-tree.client.ts": "sha256:d344a27d2da373a4534861b47106e4d9ebb1f92c2096612b8f3366e23b7619e8",
+        "src/components/ui/file-tree/index.ts": "sha256:5c259d51244d7989ec19589a0d84e9aac35e5f6e7e0b2b94b904f411a858afdb"
+      }
+    },
+    {
+      "slug": "layer-card",
+      "type": "registry:ui",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:ff1f8173d09b8523284fb8777be508b71a7519553a3960e340387426c3d24b1f",
+      "files": [
+        "src/components/ui/layer-card/LayerCard.astro",
+        "src/components/ui/layer-card/LayerCardContent.astro",
+        "src/components/ui/layer-card/LayerCardHeader.astro",
+        "src/components/ui/layer-card/index.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/layer-card/LayerCard.astro": "sha256:0803c1f9fe69649466526a7266e64a1cf83edf7a8d06978fb2629e57f961bb9d",
+        "src/components/ui/layer-card/LayerCardContent.astro": "sha256:702b2d01f6219fa4feb02ca14475bdb6ad8736c4e800b24a30f3b65495c22638",
+        "src/components/ui/layer-card/LayerCardHeader.astro": "sha256:97bf782f09930c2e7a6158531f20291d2acf6830d0b61c0ec233c2f5d5b0db53",
+        "src/components/ui/layer-card/index.ts": "sha256:165fe2d8ac54c9dd5679725bb6767e11bf57c3301b5c630a8ec9afa6ae47bc8e"
+      }
+    },
+    {
+      "slug": "code-group",
+      "type": "registry:ui",
+      "version": "0.19.2",
+      "source": "https://nimbus-docs.com/registry",
+      "hash": "sha256:5854b00d48fbb8617d9c4a62f8320461751981bf2f77b78ccd5f8267ff167ce7",
+      "files": [
+        "src/components/ui/code-group/CodeGroup.astro",
+        "src/components/ui/code-group/code-group.client.ts",
+        "src/components/ui/code-group/index.ts"
+      ],
+      "fileHashes": {
+        "src/components/ui/code-group/CodeGroup.astro": "sha256:f5cc6bd8970cb9d0d5e2d7b5abe6ac5d6bf5060fe932a578a10cf4346b01a0d4",
+        "src/components/ui/code-group/code-group.client.ts": "sha256:ce4298471fdc046c8928994f6b18376d4ae806d67d16be4121c22904ea7554eb",
+        "src/components/ui/code-group/index.ts": "sha256:e45a6215bbbd860bb57bc0f23eedf5a31159e2ff1692ebb44f1ef1327b403443"
+      }
+    }
+  ]
 }

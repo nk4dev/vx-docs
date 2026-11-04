@@ -5,60 +5,111 @@ import nimbus, {
 } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 
+// Canonical origin: drives canonical tags, absolute OG image URLs, robots.txt,
+// and sitemap.
+const site = process.env.SITE || "https://vx.nknighta.me";
+
 const nimbusConfig = defineNimbusConfig({
-  // CHANGE_ME: your site's canonical origin (no trailing slash). Drives
-  // canonical URLs, absolute OG image URLs, robots.txt, sitemap, and the
-  // links in /llms.txt — leaving the placeholder breaks all of them.
-  site: "https://example.com",
-  // CHANGE_ME: your project's name — used for <title>, the home H1, and OG.
-  title: "Nimbus",
-  // CHANGE_ME: a one-line description of your docs — used for meta + OG.
-  description: "Nimbus, authoring tool for docs",
+  site,
+  title: "vx3",
+  description: "vx3 — The Developer-First Web3 Toolkit",
   locale: "en",
-  // CHANGE_ME: your repository — shown as the GitHub link in the header.
-  github: "https://github.com/cloudflare/nimbus",
-  socialImageAlt: "Nimbus documentation preview",
-  // The home page leads the sidebar; every other page joins it automatically.
+  github: "https://github.com/nk4dev/vx3",
+  socialImageAlt: "vx3 — Developer-First Web3 Toolkit",
   sidebar: {
-    items: ["index", { autogenerate: { collection: "docs" } }],
+    items: [{ autogenerate: { collection: "docs" } }],
   },
 });
 
 export default defineConfig({
-  // nimbus:adapter
+  server: {
+    allowedHosts: ["pctunnel.nknighta.me"]
+  },
+  site,
   output: "static",
-  // Tailwind v4 via its Vite plugin (the integration Astro recommends for
-  // Tailwind v4 — replaces the PostCSS plugin, which doesn't build under
-  // Astro 7's Vite 8 bundler).
   vite: {
     plugins: [tailwindcss()],
   },
-  // Hover-prefetch link targets so full-page navigations feel instant without
-  // a client-side router.
   prefetch: {
     prefetchAll: true,
     defaultStrategy: "hover",
   },
   integrations: [
     nimbus(nimbusConfig, {
-      // Authoring rules are opt-in by design — your repo, your taste. The
-      // two below are the load-bearing pair: frontmatter has to validate
-      // against the content schema for the page to render properly, and
-      // broken internal links are 404s for your readers. Add the others
-      // (heading hierarchy, code-block language, style, etc.) when you're
-      // ready to enforce them — see `nimbus-docs lint --help`.
       rules: {
         "nimbus/frontmatter-shape": "error",
         "nimbus/internal-link": "error",
       },
       markdown: {
-        // Wrap wide tables so they scroll instead of overflowing the page
-        // (styled by `.nb-table-scroll` in src/styles/prose.css).
         hastPlugins: [tableScroll()],
-        // `## Install {#install}` gives a heading a fixed id. A heading that
-        // ends in other `{…}` text, such as `{account_id}` in a .md file, is
-        // read as attributes too; remove this to keep it as text.
         features: { headingAttributes: true },
+      },
+      sitemap: {
+        serialize(item) {
+          const url = item.url;
+          const isJa = url.includes("/ja/") || url.endsWith("/ja");
+
+          // Dynamic priority & change frequency
+          let priority = 0.6;
+          let changefreq: "daily" | "weekly" | "monthly" = "weekly";
+
+          const path = new URL(url).pathname.replace(/\/$/, "");
+
+          if (path === "" || path === "/ja") {
+            priority = 1.0;
+            changefreq = "daily";
+          } else if (
+            path === "/getting-started" ||
+            path === "/intro" ||
+            path === "/api" ||
+            path === "/commands" ||
+            path === "/components" ||
+            path === "/skills" ||
+            path === "/legal" ||
+            path === "/ja/getting-started" ||
+            path === "/ja/intro" ||
+            path === "/ja/api" ||
+            path === "/ja/commands" ||
+            path === "/ja/components" ||
+            path === "/ja/skills" ||
+            path === "/ja/legal"
+          ) {
+            priority = 0.8;
+            changefreq = "weekly";
+          } else if (path.includes("/preview")) {
+            priority = 0.4;
+            changefreq = "monthly";
+          }
+
+          // Dynamic multilingual alternates (hreflang)
+          const baseOrigin = "https://vx.nknighta.me";
+          let enPath = path;
+          let jaPath = path;
+
+          if (isJa) {
+            enPath = path.replace(/^\/ja/, "") || "/";
+            jaPath = path || "/ja";
+          } else {
+            enPath = path || "/";
+            jaPath = `/ja${path === "/" ? "" : path}`;
+          }
+
+          const normalizeUrl = (p: string) => `${baseOrigin}${p.endsWith("/") ? p : `${p}/`}`;
+          const enUrl = normalizeUrl(enPath);
+          const jaUrl = normalizeUrl(jaPath);
+
+          return {
+            ...item,
+            lastmod: item.lastmod || new Date().toISOString(),
+            priority,
+            changefreq,
+            links: [
+              { lang: "ja", url: jaUrl },
+              { lang: "en", url: enUrl },
+              { lang: "x-default", url: enUrl },
+            ],
+          };
+        },
       },
     }),
   ],

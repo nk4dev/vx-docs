@@ -1,0 +1,118 @@
+---
+title: Agent Skills (AI エージェント連携)
+description: Claude Code、Cursor、Antigravity 等の AI エージェントに vx3 の知識を統合する公式 Agent Skill。
+sidebar:
+  order: 4
+  label: Agent Skills
+---
+
+<Aside type="caution" title="開発中 (Under Development)">
+  このスキルは現在開発中のプレビュー版です。仕様や参照定義は今後更新される可能性があります。
+</Aside>
+
+# Agent Skills (`vx-skill`)
+
+VX3 (`vx3`) の公式 [Agent Skills](https://skills.sh) です。[@nk4dev](https://github.com/nk4dev) が提供するモジュール型 Web3 開発ツールキットおよび SDK の機能を、AI コーディングエージェントに直接組み込むことができます。
+
+このスキルを導入すると、Claude Code、Cursor、Antigravity、GitHub Copilot、Codex などの AI エージェントが VX3 プラットフォームの仕様、コマンド、API を理解し、dApp の雛形作成、VXC による Solidity コントラクトのコンパイル、暗号資産送金、NFT ミント、React コンポーネントの組み込みなどを自律的に実行できるようになります（SaaS 依存や API キーは不要です）。
+
+---
+
+## 提供されるスキル構成
+
+| スキル名 | パス | 説明 |
+| :--- | :--- | :--- |
+| `vx3` | `skills/vx3/SKILL.md` | CLI コマンド、SDK API、VXC コンパイラ、NFT ミント、決済、React コンポーネントを網羅するメインスキル |
+| `vx` | `skills/vx/SKILL.md` | `vx3` を参照するショートエイリアス |
+
+### モジュール別リファレンス
+- [CLI リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/cli.md) — 全 `vx3` コマンドおよびフラグの詳細仕様
+- [SDK リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/sdk.md) — TypeScript API、パラメータ仕様、エラーハンドリング
+- [React リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/react.md) — `<Payment />` コンポーネントおよび Web3 フック（`useWallet`, `usePayment`）
+- [VXC コンパイラガイド](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/vxc.md) — 自社製 Solidity コンパイルエンジンとアーティファクト仕様
+- [設定ファイルリファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/config.md) — `vx.config.json` のスキーマおよびマルチネットワークルーティング
+
+---
+
+## インストール手順
+
+### 1. `skills` CLI を使用する場合（推奨）
+
+標準の Agent Skills CLI を使用して、プロジェクトに直接スキルを追加します。
+
+```bash
+# プロジェクトのエージェントにこのリポジトリの全スキルを追加
+npx skills add nk4dev/vx-skill
+
+# または、ローカルエージェント全体向けにグローバルインストール
+npx skills add nk4dev/vx-skill -g
+
+# Bun を使用する場合
+bunx skills add nk4dev/vx-skill
+```
+
+### 2. Claude Code で利用する場合
+
+プロジェクトの `.claude/skills` ディレクトリにクローンまたはシンボリックリンクを作成します。
+
+```bash
+mkdir -p .claude/skills
+ln -s /path/to/vx-skill/skills/vx3 .claude/skills/vx3
+```
+
+### 3. Cursor で利用する場合
+
+`.cursor/skills` または `.cursorrules` に `skills/vx3/SKILL.md` を追加・参照します。
+
+### 4. Antigravity で利用する場合
+
+`skills/` ディレクトリにリンクまたは配置すると、Antigravity によって自動検出されます。
+
+---
+
+## スキル導入によりエージェントができること
+
+スキルが導入されると、AI エージェントは以下の操作を理解し、実装コードやコマンドを提案・自律実行します。
+
+- dApp の雛形生成（`vx3 init`、`vx3 create`、`vx3 setup hardhat`、`vx3 setup react`）
+- スマートコントラクトのコンパイル（`vx3 compile contracts/Token.sol --optimize --runs 1000`）
+- 暗号資産の決済・送金（`vx3 pay <to> <amount>`、`vx.payment.sendPayment({...})`）
+- NFT のデプロイ・ミント（`vx3 nft mint <contract>`、`vx.mintNFT({...})`）
+- ガス代の見積もりとブロック確認（`vx3 gas`、`vx.getGasFees()`、`vx.getBlockNumber()`）
+- ローカル開発インフラの起動（`vx3 api`、`vx3 dash`）
+- フロントエンドへの組み込み（`vx3/react` の `<Payment />` や `useWallet()`）
+
+---
+
+## ローカル開発と検証
+
+`vx-skill` リポジトリをローカルで開発・検証する手順です。
+
+```bash
+# 依存関係のインストール
+bun install
+
+# スキル検証テストの実行
+bun test
+
+# スキル一覧をプログラムから取得
+bun run list-skills
+
+# skills CLI 経由での検出テスト
+bunx skills add --list .
+```
+
+---
+
+## LLM 向けドキュメント提供 (llms.txt)
+
+AI エージェントが本ドキュメント全体を直接コンテキストに読み込めるよう、標準仕様の [llms.txt](https://llmstxt.org/) を配信しています。
+
+- **インデックス**: [`/llms.txt`](/llms.txt) — 全ページの構造化リンク一覧
+- **完全ドキュメント**: [`/llms-full.txt`](/llms-full.txt) — 全ドキュメントを 1 つに結合した Markdown ファイル
+
+---
+
+## ライセンス
+
+MIT © [Nknight AMAMIYA (nk4dev)](https://github.com/nk4dev)

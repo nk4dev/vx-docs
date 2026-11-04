@@ -1,0 +1,33 @@
+---
+title: API
+description: Using vx3 programmatically — the SDK, payments, NFT minting, and React components.
+---
+
+# vx3 API Reference
+
+Everything you need to use `vx3` from your own code. For the CLI, see the [Command Reference](/commands).
+
+## Install
+
+```bash
+bun add vx3
+# or: npm install vx3
+```
+
+`react` and `react-dom` are optional peer dependencies: install them only if you use the React component or hooks. Everything else works without React.
+
+## Topics
+
+| Page | Covers |
+| --- | --- |
+| [SDK basics](/api/sdk-basics) | `getRpcUrl`, `getBlockNumber`, `getGasFees`; ESM and CommonJS imports; reading `vx.config.json`. |
+| [Payments](/api/payments) | `vx.payment.sendPayment()`. |
+| [NFT minting](/api/nft-minting) | `vx.mintNFT()`. |
+| [React components & hooks](/api/react-components) | `<Payment />`, `usePayment`, `usePaymentStatus`, `usePaymentDialog`, `useWallet`. |
+| [UI Components (React & Vue)](/components) | Copy-pasteable standalone Web3 UI components for React and Vue 3. |
+
+## See also
+
+- [Introduction](/intro) — Overview of vx3's architecture and capabilities.
+- [Getting Started](/getting-started) — A quickstart guide for installing and running vx3.
+- [Command Reference](/commands) — The full `vx3` CLI reference.

@@ -1,5 +1,6 @@
 ---
 import DocsLayout from "../layouts/DocsLayout.astro";
+import LandingPage from "../components/LandingPage.astro";
 import {
   getDocsStaticPaths,
   getDocsPage,
@@ -21,12 +22,127 @@ if (page instanceof Response) return page;
 const { entry, Content, headings, markdownUrl, ogImageUrl } = page;
 
 const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
+const isJa = currentSlug === "/ja" || currentSlug.startsWith("/ja/");
 
 const { sidebar: sidebarOn, tableOfContents: tocOn } = await getRouteFlags(entry);
 
-const sidebar = sidebarOn
-  ? await getSidebar(currentSlug, { collection: entry.collection })
-  : false;
+let sidebar: any = false;
+if (sidebarOn) {
+  sidebar = await getSidebar(currentSlug, {
+    collection: entry.collection,
+    transform: ({ tree }) => {
+      let items: any[] = [];
+      if (isJa) {
+        const jaGroup = tree.find(
+          (item: any) =>
+            item.type === "group" &&
+            (item.label?.toLowerCase() === "ja" ||
+              item.label === "はじめに" ||
+              item.indexHref?.includes("/ja") ||
+              item._prefix?.includes("/ja")),
+        );
+        if (jaGroup && (jaGroup as any).children) {
+          items = [...(jaGroup as any).children];
+          if (jaGroup.indexHref && !items.some((i: any) => (i.href || i.indexHref) === jaGroup.indexHref)) {
+            items.unshift({
+              type: "link",
+              label: "はじめに",
+              href: jaGroup.indexHref,
+              isCurrent: currentSlug === jaGroup.indexHref,
+              order: 1,
+            });
+          }
+        } else {
+          items = tree.filter((item: any) => {
+            const href = item.href || item.indexHref || "";
+            return href.includes("/ja");
+          });
+        }
+      } else {
+        items = tree.filter((item: any) => {
+          if (
+            item.type === "group" &&
+            (item.label?.toLowerCase() === "ja" ||
+              item.label === "はじめに" ||
+              item.indexHref?.includes("/ja") ||
+              item._prefix?.includes("/ja"))
+          ) {
+            return false;
+          }
+          const href = item.href || item.indexHref || "";
+          return !href.includes("/ja");
+        });
+      }
+
+      // Weight-based sorting:
+      // 1: Introduction (/intro or /ja/intro)
+      // 2: Getting Started (/getting-started or /ja/getting-started)
+      // 3: Frontend Components (/components or /ja/components)
+      // 4: Agent Skills (/skills or /ja/skills)
+      // 5: Why vx3? (/why-vx3 or /ja/why-vx3)
+      // 6: Commands
+      // 7: API
+      // 8: Preview
+      // 100: Legal (at the very bottom!)
+      const getItemWeight = (item: any) => {
+        const href = (item.href || item.indexHref || "").toLowerCase();
+        const label = (item.label || "").toLowerCase();
+
+        if (href.includes("/intro") || label === "introduction" || label === "はじめに") return 1;
+        if (href.includes("getting-started") || label.includes("getting started") || label.includes("はじめかた")) return 2;
+        if (href.includes("components") || label.includes("components") || label.includes("コンポーネント")) return 3;
+        if (href.includes("skills") || label.includes("skills") || label.includes("スキル")) return 4;
+        if (href.includes("why-vx3") || label.includes("why vx3") || label.includes("なぜ vx3") || label.includes("なぜ")) return 5;
+        if (href.includes("/commands") || label === "commands" || label === "コマンド") return 6;
+        if (href.includes("/api") || label === "api" || label === "api リファレンス") return 7;
+        if (href.includes("/preview") || label === "preview" || label.includes("preview") || label.includes("テスト中") || label.includes("プレビュー")) return 8;
+        if (href.includes("/legal") || label === "legal" || label.includes("暗号資産") || label.includes("規制") || label.includes("法律")) return 100;
+        return 50;
+      };
+
+      items.sort((a, b) => getItemWeight(a) - getItemWeight(b));
+
+      // Format labels and sort inner children of Legal
+      for (const item of items) {
+        if (isJa) {
+          if (item.href?.includes("/ja/intro")) item.label = "はじめに";
+          if (item.href?.includes("/ja/getting-started")) item.label = "はじめかた";
+          if (item.href?.includes("/ja/components") || item.label?.toLowerCase() === "components" || item.label?.includes("コンポーネント")) item.label = "フロントエンド用コンポーネント";
+          if (item.href?.includes("/ja/skills") || item.label?.toLowerCase() === "skills" || item.label?.includes("スキル")) item.label = "Agent Skills";
+          if (item.label === "commands") item.label = "コマンド";
+          if (item.label === "api") item.label = "API リファレンス";
+          if (item.label === "preview") item.label = "プレビュー機能";
+          if (item.label === "legal") item.label = "暗号資産規制ガイド";
+        } else {
+          if (item.href?.includes("/intro")) item.label = "Introduction";
+          if (item.href?.includes("/getting-started")) item.label = "Getting Started";
+          if (item.href?.includes("/components") || item.label?.toLowerCase() === "components") item.label = "Frontend Components";
+          if (item.href?.includes("/skills") || item.label?.toLowerCase() === "skills") item.label = "Agent Skills";
+          if (item.label === "commands") item.label = "Commands";
+          if (item.label === "api") item.label = "API Reference";
+          if (item.label === "preview") item.label = "Preview Features";
+          if (item.label === "legal") item.label = "Crypto Regulations Guide";
+        }
+
+        if (item.type === "group" && (item.label?.includes("規制") || item.label?.includes("Regulation") || item.label === "legal" || item.label?.includes("Legal"))) {
+          if (item.children) {
+            const getSubWeight = (sub: any) => {
+              const href = (sub.href || sub.indexHref || "").toLowerCase();
+              if (href.endsWith("/legal") || href.endsWith("/legal/")) return 1;
+              if (href.includes("japan")) return 2;
+              if (href.includes("eu")) return 3;
+              if (href.includes("us")) return 4;
+              return 10;
+            };
+            item.children.sort((a: any, b: any) => getSubWeight(a) - getSubWeight(b));
+          }
+        }
+      }
+
+      return items;
+    },
+  });
+}
 const prevNext = await getPrevNext(currentSlug, {
   sidebarTree: sidebar === false ? [] : sidebar,
   overrides: { prev: entry.data.prev, next: entry.data.next },
@@ -46,26 +162,30 @@ const toc = tocOn && tocConfig !== false ? getTOC(headings, tocConfig) : false;
 const socialImage = entry.data.socialImage ?? ogImageUrl;
 ---
 
-<DocsLayout
-  title={entry.data.title}
-  description={entry.data.description}
-  sidebar={sidebar}
-  headings={toc}
-  breadcrumbs={breadcrumbs}
-  prevNext={prevNext}
-  mode={entry.data.mode}
-  banner={entry.data.banner}
-  head={entry.data.head}
-  searchable={entry.data.searchable}
-  noindex={entry.data.noindex}
-  markdownUrl={markdownUrl}
-  socialImage={socialImage}
-  lastUpdated={lastUpdated}
-  editUrl={editUrl}
-  draft={entry.data.draft}
-  audience={entry.data.audience}
-  collection={entry.collection}
-  entryId={entry.id}
->
-  <Content components={components} />
-</DocsLayout>
+{currentSlug === "/ja" ? (
+  <LandingPage locale="ja" />
+) : (
+  <DocsLayout
+    title={entry.data.title}
+    description={entry.data.description}
+    sidebar={sidebar}
+    headings={toc}
+    breadcrumbs={breadcrumbs}
+    prevNext={prevNext}
+    mode={entry.data.mode}
+    banner={entry.data.banner}
+    head={entry.data.head}
+    searchable={entry.data.searchable}
+    noindex={entry.data.noindex}
+    markdownUrl={markdownUrl}
+    socialImage={socialImage}
+    lastUpdated={lastUpdated}
+    editUrl={editUrl}
+    draft={entry.data.draft}
+    audience={entry.data.audience}
+    collection={entry.collection}
+    entryId={entry.id}
+  >
+    <Content components={components} />
+  </DocsLayout>
+)}

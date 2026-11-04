@@ -1,12 +1,20 @@
 import { config } from "virtual:nimbus/config";
-import { renderSiteCard } from "./og/_card";
+import { generateOgImage } from "@/lib/og";
 
 export const prerender = true;
 
-// The site's card, for pages without one of their own: its description, or
-// its title when it has none.
+// The site's default OG card
 export async function GET() {
-  return new Response(await renderSiteCard({ title: config.description || config.title }), {
-    headers: { "Content-Type": "image/png" },
+  const png = await generateOgImage({
+    title: config.description || config.title,
+    description: "Multi-chain EVM support, VXC Solidity compiler, real-time dev dashboard, and payment helpers.",
+    badge: "vx3 CLI v0.1",
+  });
+
+  return new Response(png, {
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
   });
 }

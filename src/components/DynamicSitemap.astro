@@ -1,0 +1,278 @@
+---
+/**
+ * DynamicSitemap — dynamic, searchable visual sitemap.
+ * Automatically discovers all pages in the content collection and groups them logically.
+ */
+import { getCollection } from "astro:content";
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import { cn } from "@/lib/cn";
+
+interface Props {
+  locale?: "en" | "ja";
+  class?: string;
+}
+
+const { locale = "en", class: className } = Astro.props;
+const isJa = locale === "ja" || Astro.url.pathname.includes("/ja");
+
+const allDocs = await getCollection("docs");
+
+// Filter by current language
+const langDocs = allDocs.filter((doc) => {
+  const isDocJa = doc.id.startsWith("ja/");
+  return isJa ? isDocJa : !isDocJa;
+});
+
+function getDocUrl(id: string): string {
+  let clean = id.replace(/\.mdx?$/, "");
+  if (clean === "index") return "/";
+  if (clean === "ja/index") return "/ja";
+  clean = clean.replace(/\/index$/, "");
+  return `/${clean}`;
+}
+
+const categoryDefs = [
+  {
+    key: "start",
+    title: isJa ? "はじめかた・概要" : "Getting Started & Overview",
+    icon: "ph:rocket-launch",
+    match: (id: string) => /^(ja\/)?(index|intro|getting-started|why-vx3)\.mdx?$/.test(id),
+  },
+  {
+    key: "commands",
+    title: isJa ? "CLI コマンドリファレンス" : "CLI Commands",
+    icon: "ph:terminal-window",
+    match: (id: string) => /^(ja\/)?commands(\/|$)/.test(id),
+  },
+  {
+    key: "api",
+    title: isJa ? "TypeScript SDK & API" : "TypeScript SDK & API",
+    icon: "ph:code",
+    match: (id: string) => /^(ja\/)?api(\/|$)/.test(id),
+  },
+  {
+    key: "components",
+    title: isJa ? "フロントエンドコンポーネント" : "Frontend Components",
+    icon: "ph:browsers",
+    match: (id: string) => /^(ja\/)?components\.mdx?$/.test(id),
+  },
+  {
+    key: "skills",
+    title: isJa ? "AI エージェントスキル" : "Agent Skills",
+    icon: "ph:sparkle",
+    match: (id: string) => /^(ja\/)?skills\.mdx?$/.test(id),
+  },
+  {
+    key: "legal",
+    title: isJa ? "暗号資産規制ガイド" : "Crypto Regulations",
+    icon: "ph:scales",
+    match: (id: string) => /^(ja\/)?legal(\/|$)/.test(id),
+  },
+  {
+    key: "other",
+    title: isJa ? "プレビュー・その他" : "Preview & Others",
+    icon: "ph:compass",
+    match: (id: string) => /^(ja\/)?preview\.mdx?$/.test(id),
+  },
+];
+
+const categories = categoryDefs
+  .map((cat) => {
+    const docs = langDocs
+      .filter((d) => cat.match(d.id))
+      .map((d) => ({
+        id: d.id,
+        url: getDocUrl(d.id),
+        title: d.data.title,
+        description: d.data.description,
+        order: d.data.sidebar?.order ?? 99,
+      }))
+      .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+
+    return {
+      ...cat,
+      docs,
+    };
+  })
+  .filter((c) => c.docs.length > 0);
+
+const totalPages = categories.reduce((sum, c) => sum + c.docs.length, 0);
+
+const t = {
+  en: {
+    filterPlaceholder: "Search pages in sitemap...",
+    totalLabel: `${totalPages} documentation pages indexed`,
+    noResults: "No pages matched your filter.",
+    machineReadableTitle: "Machine-Readable Feeds & Endpoints",
+    machineReadableDesc: "Dynamic feeds designed for search engines, crawlers, and AI agents.",
+  },
+  ja: {
+    filterPlaceholder: "サイトマップ内を検索...",
+    totalLabel: `インデックス済み: 全 ${totalPages} ページ`,
+    noResults: "該当するページが見つかりませんでした。",
+    machineReadableTitle: "機械可読フィード・エンドポイント",
+    machineReadableDesc: "検索エンジン、クローラー、AI エージェント向けに自動生成される動的エンドポイントです。",
+  },
+}[isJa ? "ja" : "en"];
+---
+
+<div class={cn("not-prose dynamic-sitemap-root space-y-8 my-6", className)} data-dynamic-sitemap>
+  {/* Search filter bar & stats */}
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-4 rounded-xl border border-border bg-card/60 backdrop-blur-xs">
+    <div class="relative flex-1">
+      <Icon
+        name="ph:magnifying-glass"
+        class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none"
+      />
+      <input
+        type="search"
+        data-sitemap-search
+        placeholder={t.filterPlaceholder}
+        class="w-full pl-10 pr-4 py-2 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-cyan-500/50"
+      />
+    </div>
+    <div class="inline-flex items-center gap-2 text-xs font-mono text-muted-foreground shrink-0 self-end sm:self-center">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      <span>{t.totalLabel}</span>
+    </div>
+  </div>
+
+  {/* Category Sections */}
+  <div class="space-y-6" data-sitemap-sections>
+    {categories.map((cat) => (
+      <div class="rounded-xl border border-border bg-card/40 p-5 space-y-3 sitemap-category-group" data-category={cat.key}>
+        <div class="flex items-center gap-2.5 pb-2 border-b border-border/60">
+          <div class="flex items-center justify-center w-6 h-6 rounded-md bg-cyan-500/10 text-cyan-500">
+            <Icon name={cat.icon} class="w-3.5 h-3.5" />
+          </div>
+          <h2 class="text-base font-semibold text-foreground m-0">{cat.title}</h2>
+          <span class="text-xs font-mono text-muted-foreground ml-auto category-count">
+            {cat.docs.length}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+          {cat.docs.map((doc) => (
+            <a
+              href={doc.url}
+              class="group flex flex-col justify-between p-3 rounded-lg border border-border/70 bg-background/60 hover:bg-accent/60 hover:border-cyan-500/40 transition-all duration-150 no-underline sitemap-doc-card"
+              data-search-target={`${doc.title} ${doc.description || ""} ${doc.url}`.toLowerCase()}
+            >
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-foreground group-hover:text-cyan-500 transition-colors">
+                    {doc.title}
+                  </span>
+                  <Icon name="ph:arrow-up-right" class="w-3.5 h-3.5 text-muted-foreground group-hover:text-cyan-500 opacity-60 group-hover:opacity-100 transition-all" />
+                </div>
+                {doc.description && (
+                  <p class="text-xs text-muted-foreground line-clamp-2 mt-1 leading-relaxed">
+                    {doc.description}
+                  </p>
+                )}
+              </div>
+              <span class="text-[11px] font-mono text-muted-foreground/80 mt-2 truncate">
+                {doc.url}
+              </span>
+            </a>
+          ))}
+        </div>
+      </div>
+    ))}
+
+    <div data-sitemap-empty class="hidden p-8 text-center rounded-xl border border-dashed border-border bg-muted/20 text-sm text-muted-foreground">
+      {t.noResults}
+    </div>
+  </div>
+
+  {/* Machine-readable sitemaps & feeds */}
+  <div class="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-5 space-y-3">
+    <div class="flex items-center gap-2">
+      <Icon name="ph:tree-structure" class="w-4 h-4 text-cyan-500" />
+      <h3 class="text-sm font-semibold text-foreground m-0">{t.machineReadableTitle}</h3>
+    </div>
+    <p class="text-xs text-muted-foreground leading-relaxed m-0">{t.machineReadableDesc}</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+      <a
+        href="/sitemap.xml"
+        target="_blank"
+        class="flex items-center justify-between p-2.5 rounded-lg border border-border bg-background hover:bg-accent text-xs font-mono text-foreground no-underline transition-colors"
+      >
+        <span>/sitemap.xml</span>
+        <Icon name="ph:arrow-square-out" class="w-3.5 h-3.5 text-muted-foreground" />
+      </a>
+      <a
+        href="/sitemap-index.xml"
+        target="_blank"
+        class="flex items-center justify-between p-2.5 rounded-lg border border-border bg-background hover:bg-accent text-xs font-mono text-foreground no-underline transition-colors"
+      >
+        <span>/sitemap-index.xml</span>
+        <Icon name="ph:arrow-square-out" class="w-3.5 h-3.5 text-muted-foreground" />
+      </a>
+      <a
+        href="/llms.txt"
+        target="_blank"
+        class="flex items-center justify-between p-2.5 rounded-lg border border-border bg-background hover:bg-accent text-xs font-mono text-foreground no-underline transition-colors"
+      >
+        <span>/llms.txt</span>
+        <Icon name="ph:arrow-square-out" class="w-3.5 h-3.5 text-muted-foreground" />
+      </a>
+      <a
+        href="/llms-full.txt"
+        target="_blank"
+        class="flex items-center justify-between p-2.5 rounded-lg border border-border bg-background hover:bg-accent text-xs font-mono text-foreground no-underline transition-colors"
+      >
+        <span>/llms-full.txt</span>
+        <Icon name="ph:arrow-square-out" class="w-3.5 h-3.5 text-muted-foreground" />
+      </a>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    function initSitemapFilter() {
+      const root = document.querySelector("[data-dynamic-sitemap]");
+      if (!root || root.__bound) return;
+      root.__bound = true;
+
+      const input = root.querySelector("[data-sitemap-search]");
+      const cards = root.querySelectorAll(".sitemap-doc-card");
+      const groups = root.querySelectorAll(".sitemap-category-group");
+      const emptyNotice = root.querySelector("[data-sitemap-empty]");
+
+      if (!input) return;
+
+      input.addEventListener("input", (e) => {
+        const query = e.target.value.trim().toLowerCase();
+        let totalVisible = 0;
+
+        groups.forEach((group) => {
+          const groupCards = group.querySelectorAll(".sitemap-doc-card");
+          let groupVisible = 0;
+
+          groupCards.forEach((card) => {
+            const text = card.getAttribute("data-search-target") || "";
+            const matches = !query || text.includes(query);
+            card.style.display = matches ? "" : "none";
+            if (matches) groupVisible++;
+          });
+
+          group.style.display = groupVisible > 0 ? "" : "none";
+          totalVisible += groupVisible;
+        });
+
+        if (emptyNotice) {
+          emptyNotice.classList.toggle("hidden", totalVisible > 0);
+        }
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initSitemapFilter);
+    } else {
+      initSitemapFilter();
+    }
+    document.addEventListener("astro:page-load", initSitemapFilter);
+  })();
+</script>

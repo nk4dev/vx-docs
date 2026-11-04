@@ -1,0 +1,213 @@
+---
+title: はじめかた (Getting Started)
+description: vx3 のインストール方法と全コマンドの流れを網羅したスタートアップガイド。
+sidebar:
+  order: 2
+---
+
+# はじめかた (Getting Started)
+
+このガイドでは `vx3` の各種インストール方法から初期設定、主要 CLI コマンドの実行、そしてリアルタイム開発コックピットの起動までを網羅して解説します。
+
+---
+
+## 前提条件
+
+インストールを開始する前に、開発環境に以下が用意されていることを確認してください。
+
+- **ランタイム**: [Bun](https://bun.sh/) 1.0 以上（推奨）、または [Node.js](https://nodejs.org/) 18.0.0 以上
+- **パッケージマネージャー**: `bun`（推奨）、`npm`、`pnpm`、または `yarn`
+- **オペレーティングシステム**: macOS、Linux、または Windows (WSL 推奨)
+
+---
+
+## インストール方法
+
+`vx3` はグローバルインストール、プロジェクトごとのローカルインストール、`bunx` や `npx` による即時実行、またはソースコードからのビルドに対応しています。標準開発ランタイムには高速な Bun を推奨しています。
+
+### 方法 1: グローバルインストール（推奨）
+
+お好みのパッケージマネージャーを使用して、CLI をグローバルにインストールします。
+
+```bash
+# Bun を使用する場合（推奨）
+bun add -g vx3
+
+# npm を使用する場合
+npm install -g vx3
+
+# pnpm を使用する場合
+pnpm add -g vx3
+
+# yarn を使用する場合
+yarn global add vx3
+```
+
+### 方法 2: プロジェクトローカルへのインストール
+
+特定のプロジェクト内のみで `vx3` のバージョンを固定したい場合の手順です。
+
+```bash
+bun add vx3
+# または: npm install vx3 / pnpm add vx3 / yarn add vx3
+```
+
+### 方法 3: bunx または npx による即時実行
+
+インストールを行わずにコマンドを直接実行することもできます。
+
+```bash
+# Bun を使用する場合（推奨）
+bunx vx3 <command>
+
+# Node.js / npm を使用する場合
+npx vx3 <command>
+```
+
+### 方法 4: ソースコードからのビルド
+
+最新の開発版をソースから直接ビルドする場合の手順です（Bun 推奨）。
+
+```bash
+git clone https://github.com/nk4dev/vx
+cd vx
+bun i
+bun run build
+bun link        # `vx3` コマンドをグローバルにリンク
+```
+
+### インストールの確認
+
+ターミナルでバージョン情報が表示されることを確認します。
+
+```bash
+vx3 --version
+```
+
+出力例
+```text
+vx3 v0.1.0 (EVM Cancun ready)
+```
+
+---
+
+## 主要コマンドの実行フロー
+
+`vx3` を使った推奨の開発ワークフローを順を追って体験します。
+
+### ステップ 1: プロジェクトの雛形生成 (`vx3 create`)
+
+Vite + React + TypeScript + Hardhat 構成の本番水準プロジェクトを対話形式で生成します。
+
+```bash
+vx3 create my-dapp --template react
+```
+
+作成されたディレクトリに移動します。
+
+```bash
+cd my-dapp
+```
+
+自動生成される構成は以下のとおりです。
+- `src/`: ウォレット接続や `vx3/react` フックがあらかじめ組み込まれたフロントエンド
+- `contracts/`: サンプルのスマートコントラクト (`Vault.sol`、`Token.sol`)
+- `hardhat.config.ts`: `vx3` の規約に合わせた Hardhat 設定
+
+### ステップ 2: RPC エンドポイントの設定 (`vx3 rpc init`)
+
+Ethereum メインネット、Sepolia、Arbitrum、Polygon などの接続先を初期設定します。
+
+```bash
+vx3 rpc init
+```
+
+設定済みのエンドポイント一覧を確認するには、次のコマンドを実行します。
+
+```bash
+vx3 rpc list
+```
+
+### ステップ 3: VXC でスマートコントラクトをコンパイル (`vx3 compile`)
+
+`vx3` には、外部 solc 設定なしで動作する高速 Solidity コンパイラ VXC が内蔵されています。
+
+```bash
+vx3 compile contracts/Vault.sol --optimize 200
+```
+
+VXC は以下の処理を自動で行います。
+- コントラクトのインポートパスとリマッピングの解決
+- EVM Cancun 命令セットへの最適化
+- `artifacts/` 配下への ABI、バイトコード、TypeScript 型定義ファイルの生成
+
+### ステップ 4: リアルタイムガス代の確認 (`vx3 gas`)
+
+現在アクティブな RPC に接続し、最新の基本ガス代・優先ガス代を取得します。
+
+```bash
+vx3 gas
+```
+
+出力例
+```text
+Network: Sepolia (Chain ID: 11155111)
+Base Fee:     14.2 gwei
+Priority Fee:  1.5 gwei
+EIP-1559:     Supported
+```
+
+### ステップ 5: ローカルヘルパー API サーバーの起動 (`vx3 api`)
+
+秘密鍵をブラウザに露出することなく安全に中継・署名できるローカル API サーバーを起動します。
+
+```bash
+vx3 api --debug
+```
+
+`http://localhost:8545/api` でリクエストの受信を開始し、デバッグログを標準出力に表示します。
+
+### ステップ 6: 開発コックピットの起動 (`vx3 dash`)
+
+ブラウザでリアルタイムのビジュアルダッシュボードを開きます。
+
+```bash
+vx3 dash --open
+```
+
+`http://localhost:8545/dash` が開き、以下の情報がリアルタイムで配信されます。
+- ブロックエクスプローラー（最新ブロック高、タイムスタンプ、ブロックハッシュ）
+- ガス代インスペクター（基本ガス代・優先ガス代の推移グラフ）
+- RPC ヘルスチェック（レスポンスレイテンシとフェイルオーバー状態）
+- SSE アクティビティフィード（送金トランザクションやコンパイルの通知ログ）
+
+### ステップ 7: TypeScript SDK からの送金処理
+
+CLI だけでなく、自作アプリケーションのサーバーサイドやスクリプトから直接 `vx3` を呼び出すこともできます。
+
+```typescript
+import { vx } from "vx3";
+
+// 1. 最新のネットワーク手数料を取得
+const gas = await vx.getGasFees();
+console.log(`現在の基本ガス代: ${gas.baseFee} gwei`);
+
+// 2. ガス最適化された送金トランザクションを実行
+const receipt = await vx.payment.sendPayment({
+  to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+  amountEth: "0.05",
+});
+
+console.log(`トランザクション確定: ブロック #${receipt.blockNumber}`);
+```
+
+---
+
+## 次のステップ
+
+環境構築と主要コマンドの確認が完了したら、各ドキュメントを参照してください。
+
+- [なぜ vx3 なのか？](/ja/why-vx3)（従来のツールチェーンと比較した vx3 の設計理念）
+- [コマンドリファレンス](/ja/commands)（全 CLI コマンドのオプション・引数の完全リファレンス）
+- [API リファレンス](/ja/api)（TypeScript SDK のメソッド仕様および同梱 React コンポーネント）
+- [暗号資産規制ガイド](/ja/legal)（Web3 開発者が知っておくべき日本・EU・米国の最新法制度）

@@ -11,13 +11,17 @@ import { CardGrid } from "./components/ui/card-grid";
 import { PackageManagers } from "./components/ui/package-managers";
 import { Step, Steps } from "./components/ui/steps";
 import { Tabs, TabItem } from "./components/ui/tabs";
+import ShareButtons from "./components/ShareButtons.astro";
+import DynamicSitemap from "./components/DynamicSitemap.astro";
 
 export const components = {
   Aside,
   Card,
   CardGrid,
+  DynamicSitemap,
   PackageManagers,
   Render,
+  ShareButtons,
   Step,
   Steps,
   TabItem,

@@ -1,0 +1,80 @@
+---
+title: compile
+description: Compile Solidity with the VXC custom compiler.
+---
+
+# `vx3 compile`
+
+Compile Solidity using the VXC custom compiler: `vx3 compile <entry.sol> [options]`.
+
+```bash
+vx3 compile contracts/Token.sol \
+  --out build \
+  --optimize --runs 1000 \
+  --evm cancun \
+  --remap @openzeppelin/=node_modules/@openzeppelin/
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `-o, --out <dir>` | `artifacts/vxc` | Output directory. |
+| `--optimize` | off | Enable the optimizer. |
+| `--runs <n>` | `200` | Optimizer runs. |
+| `--evm <version>` | compiler default | Target EVM version (e.g. `cancun`). |
+| `--base <dir>` | current directory | Base path for import resolution. |
+| `--metadata` | off | Emit Solidity metadata. |
+| `--remap k=v` | — | Add an import remapping (repeatable). |
+
+Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and are deploy-ready. Warnings are printed to stderr; the command exits with code `1` if any compile error is reported. If there are compilation errors, no artifacts are written.
+
+## Artifact Format
+
+Each compiled contract is emitted as `<ContractName>.json`:
+
+```json
+{
+  "contractName": "Token",
+  "sourcePath": "contracts/Token.sol",
+  "abi": [...],
+  "bytecode": "0x6080...",
+  "deployedBytecode": "0x6080...",
+  "compiler": {
+    "name": "vxc",
+    "backend": "0.8.38",
+    "pragma": "^0.8.20"
+  },
+  "metadata": "{...}"
+}
+```
+
+A `vxc.manifest.json` is also emitted listing all resolved source virtual paths and generated contracts:
+
+```json
+{
+  "compiler": "vxc",
+  "generatedAt": "2026-11-05T...",
+  "sources": ["contracts/Token.sol"],
+  "contracts": [{ "name": "Token", "source": "contracts/Token.sol" }]
+}
+```
+
+## Programmatic API
+
+The compiler is also available programmatically via `@vx3/solc-compiler` or `@vx3/vxc`:
+
+```ts
+import { VXCompiler } from '@vx3/solc-compiler';
+
+const compiler = new VXCompiler();
+const { artifacts, errors, sources } = compiler.compile({
+  entry: 'contracts/Token.sol',
+  outDir: 'build',
+  optimizer: { enabled: true, runs: 1000 },
+  evmVersion: 'cancun',
+  remappings: { '@openzeppelin/': 'node_modules/@openzeppelin/' },
+});
+```
+
+## See also
+
+- [Commands overview](/commands)

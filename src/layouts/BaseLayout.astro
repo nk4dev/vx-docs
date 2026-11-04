@@ -61,10 +61,34 @@ const resolvedMarkdownUrl =
   basedMarkdownUrl && Astro.site
     ? new URL(basedMarkdownUrl, Astro.site).href
     : basedMarkdownUrl;
+
+// Resolve current request / page host origin.
+// In dev, preview, or reverse-proxy setups, this ensures the OGP image path
+// is rooted at the current accessing host rather than a fixed deploy site.
+let currentOrigin = Astro.url?.origin;
+try {
+  const host = Astro.request?.headers?.get("x-forwarded-host") || Astro.request?.headers?.get("host");
+  const proto = Astro.request?.headers?.get("x-forwarded-proto") || (Astro.url?.protocol ? Astro.url.protocol.replace(":", "") : "https");
+  if (host) {
+    currentOrigin = `${proto}://${host}`;
+  }
+} catch {
+  // Keep Astro.url.origin
+}
+if (!currentOrigin || currentOrigin === "null") {
+  currentOrigin = Astro.site ? new URL(Astro.site).origin : "https://vx.nknighta.me";
+}
+
+// Ensure the social image URL is based on the current hostname
+const rawSocialImage = socialImage ?? (collection && entryId ? `/og/${entryId}.png` : "/og.png");
+const resolvedSocialImage = rawSocialImage.startsWith("http://") || rawSocialImage.startsWith("https://")
+  ? rawSocialImage
+  : new URL(withBase(rawSocialImage, baseUrl), currentOrigin).href;
+const resolvedSocialImageSize = socialImageSize ?? { width: 1200, height: 630 };
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-mode="dark" style="color-scheme: dark;">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -74,7 +98,6 @@ const resolvedMarkdownUrl =
     <script is:inline>
       (() => {
         const KEY = "ui-mode";
-        const media = window.matchMedia("(prefers-color-scheme: dark)");
         // A choice storage refused, kept until the page unloads.
         let unsaved = null;
 
@@ -88,7 +111,7 @@ const resolvedMarkdownUrl =
           }
         };
 
-        const resolveMode = () => readPref() ?? (media.matches ? "dark" : "light");
+        const resolveMode = () => readPref() ?? "dark";
 
         const applyTheme = () => {
           const root = document.documentElement;
@@ -104,9 +127,6 @@ const resolvedMarkdownUrl =
 
         applyTheme();
         document.addEventListener("astro:after-swap", applyTheme);
-        media.addEventListener("change", () => {
-          if (!readPref()) applyTheme();
-        });
         window.addEventListener("storage", (e) => {
           if (e.key === KEY) applyTheme();
         });
@@ -124,8 +144,8 @@ const resolvedMarkdownUrl =
       description={description}
       noindex={noindex}
       markdownUrl={markdownUrl}
-      socialImage={socialImage}
-      socialImageSize={socialImageSize}
+      socialImage={resolvedSocialImage}
+      socialImageSize={resolvedSocialImageSize}
       lastUpdated={lastUpdated}
       head={pageHead}
       collection={collection}
@@ -133,6 +153,23 @@ const resolvedMarkdownUrl =
       apiVersion={apiVersion}
       coordinate={coordinate}
     />
+    <script is:inline>
+      (() => {
+        try {
+          const origin = window.location.origin;
+          const ogMeta = document.querySelector('meta[property="og:image"]');
+          if (ogMeta && ogMeta.content && !ogMeta.content.startsWith(origin)) {
+            const url = new URL(ogMeta.content, origin);
+            ogMeta.content = origin + url.pathname + url.search;
+          }
+          const twMeta = document.querySelector('meta[name="twitter:image"]');
+          if (twMeta && twMeta.content && !twMeta.content.startsWith(origin)) {
+            const url = new URL(twMeta.content, origin);
+            twMeta.content = origin + url.pathname + url.search;
+          }
+        } catch (_) {}
+      })();
+    </script>
     <ClientRouter />
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">
