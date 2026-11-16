@@ -1,0 +1,94 @@
+---
+title: Cloud API
+description: Authenticate, synchronize, and query projects on vx3 cloud.
+---
+
+# Cloud API
+
+The `cloud` module provides programmatic authentication and project management on vx3 cloud instances.
+
+## Import
+
+```typescript
+import { cloud } from 'vx3';
+// or:
+// import * as vx from 'vx3';
+// vx.cloud.loginToCloud(...)
+```
+
+From CommonJS:
+
+```javascript
+const { cloud } = require('vx3');
+```
+
+## Functions
+
+### `loginToCloud`
+
+Authenticates with the cloud server using email and password, extracts the session cookie, and saves it to local disk (`~/.vx3/credentials.json`).
+
+```typescript
+const creds = await cloud.loginToCloud({
+  email: 'developer@example.com',
+  password: 'my-password',
+  serverUrl: 'https://cloud.vx.technology', // optional, defaults to http://localhost:3000
+});
+console.log(`Logged in as ${creds.email}`);
+```
+
+### `syncProjectToCloud`
+
+Synchronizes project information with the remote vx3 cloud. Requires an active login session (or credentials file).
+
+```typescript
+const result = await cloud.syncProjectToCloud({
+  projectName: 'my-nft-project',
+  ownerName: 'Alice',
+  ownerEmail: 'alice@example.com',
+  metadata: [
+    { icon: 'https://example.com/icon.png', description: 'Web3 dApp' },
+  ],
+});
+```
+
+### `fetchCloudProjects`
+
+Queries all projects owned by the currently authenticated user.
+
+```typescript
+const projects = await cloud.fetchCloudProjects();
+console.log('Projects:', projects);
+```
+
+### Session helpers
+
+| Function | Return type | Description |
+| --- | --- | --- |
+| `loadCloudCredentials()` | `CloudCredentials \| null` | Reads credentials from disk if present. |
+| `saveCloudCredentials(creds)` | `string` | Writes credentials to disk with `0600` permissions. |
+| `clearCloudCredentials()` | `boolean` | Deletes credentials from disk (`true` if deleted). |
+| `getVx3HomeDir()` | `string` | Returns config directory path (`~/.vx3` or `VX3_HOME`). |
+| `getCredentialsPath()` | `string` | Returns credentials file path (`<home>/credentials.json`). |
+| `normalizeServerUrl(url?)` | `string` | Trims trailing slashes; falls back to `VX3_SERVER_URL` or `http://localhost:3000`. |
+
+## Error handling
+
+Cloud-related errors throw instances of `VxCloudError`:
+
+```typescript
+import { cloud } from 'vx3';
+
+try {
+  await cloud.loginToCloud({ email, password });
+} catch (err) {
+  if (err instanceof cloud.VxCloudError) {
+    console.error('Cloud operation failed:', err.message);
+  }
+}
+```
+
+## See also
+
+- [Cloud CLI commands](/commands/cloud) — `vx3 login`, `vx3 logout`, `vx3 sync`.
+- [SDK basics](/api/sdk-basics) — standard imports and configuration loading.

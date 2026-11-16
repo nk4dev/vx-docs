@@ -23,7 +23,7 @@ vx3 compile contracts/Token.sol \
 | `--evm <version>` | コンパイラのデフォルト | 対象の EVM バージョン（例: `cancun`）。 |
 | `--base <dir>` | カレントディレクトリ | import 解決の基準パス。 |
 | `--metadata` | オフ | Solidity のメタデータを出力します。 |
-| `--remap k=v` | — | import リマッピングを追加します（複数指定可）。 |
+| `--remap k=v` | — | import リマッピングを追加します（`--remap k=v` または `--remap=k=v`、複数指定可）。 |
 
 アーティファクト（`<Contract>.json` と `vxc.manifest.json`）は `--out` に書き出され、そのままデプロイに使用できます。警告は標準エラー出力に表示され、コンパイルエラーが 1 つでも報告されると、コマンドは終了コード `1` で終了します（エラー時はアーティファクトは書き出されません）。
 

@@ -45,6 +45,7 @@ const fees = await vx.getGasFees('http://127.0.0.1:8545');
 | `getGasFees(rpcUrl)` | Current fee data — see below. |
 | `payment.sendPayment(opts)` | See [Payments](/api/payments). |
 | `mintNFT(opts)` / `nft.mintNFT` | See [NFT minting](/api/nft-minting). |
+| `cloud` | Cloud authentication and project synchronization — see [Cloud API](/api/cloud). |
 | `data` (also the named export `vx`) | The namespace holding `getBlockNumber`, `getBalance` and `getGasFees`. |
 | `GasFees` (type) | The return type of `getGasFees()`: `import type { GasFees } from 'vx3'`. |
 
