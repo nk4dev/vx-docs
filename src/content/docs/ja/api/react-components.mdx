@@ -5,12 +5,19 @@ description: 同梱の <Payment /> コンポーネントと、usePayment、usePa
 
 # React コンポーネントとフック
 
-`vx3` には、そのまま使える `<Payment />` コンポーネントと、支払い・ウォレット接続のためのフックが同梱されています。`vx3`、または React 専用のエントリ `vx3/react` から import できます。
+`vx3` には、そのまま使える Web3 コンポーネント（`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`）と、支払い・ガス監視・ウォレット接続のためのフックが同梱されています。React 専用のエントリ `vx3/react`（または `vx3`）から import できます。
 
 ```tsx
-import { Payment, useWallet } from 'vx3';
-// または
-import { Payment, useWallet } from 'vx3/react';
+import {
+  ConnectWallet,
+  SendPayment,
+  GasTracker,
+  NFTMinter,
+  Payment,
+  useWallet,
+  useGasTracker,
+  usePayment,
+} from 'vx3/react';
 ```
 
 `react` と `react-dom`（18 以上）は任意の peer dependency なので、アプリ側でインストールしてください。SDK のそれ以外の部分は React なしで読み込めます。React が必要になるのは、これらのエクスポートを実際に使ったときだけです。
@@ -115,5 +122,7 @@ function Wallet() {
 
 ## 関連項目
 
+- [フロントエンドコンポーネント (React)](/ja/components/react) — 完成版 UI コンポーネント (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`)。
+- [フロントエンドコンポーネント (Vue 3)](/ja/components/vue) — Vue 3 向けコンポーネント。
 - [API の概要](/ja/api)
 - [支払い](/ja/api/payments) — サーバー側の `sendPayment()` 呼び出し。

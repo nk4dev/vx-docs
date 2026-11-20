@@ -63,14 +63,14 @@ export default defineConfig({
             path === "/intro" ||
             path === "/api" ||
             path === "/commands" ||
-            path === "/components" ||
+            path.startsWith("/components") ||
             path === "/skills" ||
             path === "/legal" ||
             path === "/ja/getting-started" ||
             path === "/ja/intro" ||
             path === "/ja/api" ||
             path === "/ja/commands" ||
-            path === "/ja/components" ||
+            path.startsWith("/ja/components") ||
             path === "/ja/skills" ||
             path === "/ja/legal"
           ) {

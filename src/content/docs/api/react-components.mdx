@@ -5,12 +5,19 @@ description: The bundled <Payment /> component, usePayment, usePaymentStatus, us
 
 # React components & hooks
 
-`vx3` ships a ready-made `<Payment />` component plus hooks for payments and wallet connection. Import them from `vx3` or from the React-only entry `vx3/react`:
+`vx3` ships ready-made components (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`) plus hooks for payments, gas tracking, and wallet connection. Import them from the React-only entry `vx3/react` (or directly from `vx3`):
 
 ```tsx
-import { Payment, useWallet } from 'vx3';
-// or
-import { Payment, useWallet } from 'vx3/react';
+import {
+  ConnectWallet,
+  SendPayment,
+  GasTracker,
+  NFTMinter,
+  Payment,
+  useWallet,
+  useGasTracker,
+  usePayment,
+} from 'vx3/react';
 ```
 
 `react` and `react-dom` (18 or newer) are optional peer dependencies — install them in your app. The rest of the SDK loads without React; React is only required once one of these exports is used.
@@ -115,5 +122,7 @@ The hook follows `accountsChanged`, `chainChanged` and `disconnect` events from 
 
 ## See also
 
+- [Frontend Components (React)](/components/react) — Full UI components (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`).
+- [Frontend Components (Vue 3)](/components/vue) — Vue 3 equivalents.
 - [API overview](/api)
 - [Payments](/api/payments) — the server-side `sendPayment()` call.

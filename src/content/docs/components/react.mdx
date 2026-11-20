@@ -1,0 +1,594 @@
+---
+title: React Components
+description: Production-ready Web3 components for React (TSX) powered by vx3 — importable from vx3/react or copy-pasteable.
+sidebar:
+  order: 2
+  label: React
+---
+
+# Web3 Components for React
+
+`vx3` provides production-ready, customizable Web3 UI components and hooks for **React 18+**. You can either:
+
+1. **Import directly from `vx3/react`**: Ready-to-use, fully typed components with zero extra configuration.
+2. **Copy-paste standalone TSX code**: Self-contained components styled with Tailwind CSS for full customization within your own project.
+
+## Quick Start: Import from `vx3/react`
+
+Install `vx3` alongside `react` and `react-dom`:
+
+```bash
+bun add vx3 react react-dom
+```
+
+Import any component or hook directly into your React application:
+
+```tsx
+import {
+  ConnectWallet,
+  SendPayment,
+  GasTracker,
+  NFTMinter,
+  useWallet,
+  useGasTracker,
+} from 'vx3/react';
+
+export default function App() {
+  return (
+    <div className="flex flex-col gap-6 p-6">
+      <ConnectWallet onConnect={(addr) => console.log('Connected:', addr)} />
+      <GasTracker refreshInterval={15000} />
+      <SendPayment defaultAmount="0.05" />
+      <NFTMinter pricePerUnitEth={0.08} />
+    </div>
+  );
+}
+```
+
+---
+
+## 1. Connect Wallet Button (`ConnectWallet`)
+
+A full-featured wallet connection button that handles account detection, network switching, address truncation, and clipboard copying.
+
+### SDK Import Usage
+
+```tsx
+import { ConnectWallet } from 'vx3/react';
+
+<ConnectWallet
+  onConnect={(address, chainId) => console.log(`Connected ${address} on ${chainId}`)}
+  onDisconnect={() => console.log('Disconnected')}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `className` | `string` | `undefined` | Optional container CSS class. |
+| `style` | `CSSProperties` | `undefined` | Optional inline styles. |
+| `onConnect` | `(address: string, chainId: string) => void` | `undefined` | Callback fired when connected. |
+| `onDisconnect` | `() => void` | `undefined` | Callback fired on wallet disconnect. |
+
+### Standalone Copy-Paste (Tailwind CSS)
+
+To customize the design, copy the self-contained component below into your `components/ConnectWallet.tsx`:
+
+```tsx
+import React, { useState, useEffect } from "react";
+
+interface WalletState {
+  address: string | null;
+  chainId: string | null;
+  isConnecting: boolean;
+  copied: boolean;
+}
+
+export function ConnectWallet() {
+  const [wallet, setWallet] = useState<WalletState>({
+    address: null,
+    chainId: null,
+    isConnecting: false,
+    copied: false,
+  });
+
+  const getEthereum = () => (typeof window !== "undefined" ? (window as any).ethereum : null);
+
+  const checkConnection = async () => {
+    const eth = getEthereum();
+    if (!eth) return;
+    try {
+      const accounts = await eth.request({ method: "eth_accounts" });
+      const chainId = await eth.request({ method: "eth_chainId" });
+      if (accounts.length > 0) {
+        setWallet((prev) => ({ ...prev, address: accounts[0], chainId }));
+      }
+    } catch (err) {
+      console.error("Failed to check wallet connection:", err);
+    }
+  };
+
+  useEffect(() => {
+    checkConnection();
+    const eth = getEthereum();
+    if (!eth?.on) return;
+
+    const handleAccounts = (accounts: string[]) => {
+      setWallet((prev) => ({ ...prev, address: accounts[0] || null }));
+    };
+    const handleChain = (chainId: string) => {
+      setWallet((prev) => ({ ...prev, chainId }));
+    };
+
+    eth.on("accountsChanged", handleAccounts);
+    eth.on("chainChanged", handleChain);
+    return () => {
+      eth.removeListener("accountsChanged", handleAccounts);
+      eth.removeListener("chainChanged", handleChain);
+    };
+  }, []);
+
+  const connect = async () => {
+    const eth = getEthereum();
+    if (!eth) {
+      alert("No Ethereum wallet found. Please install MetaMask or another Web3 extension.");
+      return;
+    }
+    setWallet((prev) => ({ ...prev, isConnecting: true }));
+    try {
+      const accounts = await eth.request({ method: "eth_requestAccounts" });
+      const chainId = await eth.request({ method: "eth_chainId" });
+      setWallet((prev) => ({ ...prev, address: accounts[0], chainId }));
+    } catch (err) {
+      console.error("User rejected connection:", err);
+    } finally {
+      setWallet((prev) => ({ ...prev, isConnecting: false }));
+    }
+  };
+
+  const copyAddress = () => {
+    if (!wallet.address) return;
+    navigator.clipboard.writeText(wallet.address);
+    setWallet((prev) => ({ ...prev, copied: true }));
+    setTimeout(() => setWallet((prev) => ({ ...prev, copied: false })), 2000);
+  };
+
+  const formatAddress = (addr: string) => `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+
+  return (
+    <div className="inline-flex items-center gap-2">
+      {!wallet.address ? (
+        <button
+          onClick={connect}
+          disabled={wallet.isConnecting}
+          className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-colors shadow-sm disabled:opacity-50"
+        >
+          {wallet.isConnecting ? "Connecting..." : "Connect Wallet"}
+        </button>
+      ) : (
+        <div className="flex items-center gap-2 p-1.5 pr-3 rounded-lg border border-slate-800 bg-slate-900/90 text-xs font-mono">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse ml-1.5" />
+          <span className="text-slate-400">{wallet.chainId === "0x1" ? "Mainnet" : "EVM"}</span>
+          <button
+            onClick={copyAddress}
+            className="hover:text-cyan-400 text-slate-200 transition-colors ml-1 font-medium"
+            title="Click to copy full address"
+          >
+            {wallet.copied ? "Copied!" : formatAddress(wallet.address)}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+## 2. Instant Payment Card (`SendPayment`)
+
+A modern payment card component with preset buttons, address input, and transaction status feedback utilizing `vx3`'s payment utilities or direct `window.ethereum` RPC.
+
+### SDK Import Usage
+
+```tsx
+import { SendPayment } from 'vx3/react';
+
+<SendPayment
+  defaultRecipient="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+  defaultAmount="0.05"
+  onSuccess={(result) => console.log('Payment successful, tx:', result.txHash)}
+  onError={(err) => console.error('Payment failed:', err)}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `defaultRecipient` | `string` | `"0x742d35..."` | Initial recipient address. |
+| `defaultAmount` | `string` | `"0.01"` | Initial ETH amount. |
+| `className` | `string` | `undefined` | Optional container CSS class. |
+| `onSuccess` | `(result: PaymentResult) => void` | `undefined` | Callback on payment confirmation. |
+| `onError` | `(err: Error) => void` | `undefined` | Callback on error. |
+
+### Standalone Copy-Paste (Tailwind CSS)
+
+```tsx
+import React, { useState } from "react";
+import { vx } from "vx3";
+
+interface Props {
+  defaultRecipient?: string;
+  defaultAmount?: string;
+}
+
+export function SendPayment({
+  defaultRecipient = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+  defaultAmount = "0.01",
+}: Props) {
+  const [to, setTo] = useState(defaultRecipient);
+  const [amount, setAmount] = useState(defaultAmount);
+  const [status, setStatus] = useState<"idle" | "pending" | "success" | "error">("idle");
+  const [txHash, setTxHash] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const presets = ["0.005", "0.01", "0.05", "0.1"];
+
+  const handlePay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!to || !amount) return;
+
+    setStatus("pending");
+    setErrorMsg(null);
+    setTxHash(null);
+
+    try {
+      const receipt = await vx.payment.sendPayment({
+        to,
+        amountEth: amount,
+      });
+      setTxHash(receipt.transactionHash || receipt.hash || "Submitted");
+      setStatus("success");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Payment transaction failed.");
+      setStatus("error");
+    }
+  };
+
+  return (
+    <div className="w-full max-w-md p-6 rounded-xl border border-slate-800 bg-slate-950 text-slate-100 shadow-xl">
+      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <h3 className="font-semibold text-base">Send EVM Payment</h3>
+        <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800">
+          vx3 Engine
+        </span>
+      </div>
+
+      <form onSubmit={handlePay} className="mt-4 space-y-4">
+        <div>
+          <label className="block text-xs font-medium text-slate-400 mb-1">Recipient Address</label>
+          <input
+            type="text"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="w-full px-3 py-2 text-xs font-mono bg-slate-900 border border-slate-800 rounded-md focus:border-cyan-500 focus:outline-none text-slate-200"
+            placeholder="0x..."
+            required
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-slate-400 mb-1">Amount (ETH)</label>
+          <input
+            type="number"
+            step="0.0001"
+            min="0.0001"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="w-full px-3 py-2 text-sm font-mono bg-slate-900 border border-slate-800 rounded-md focus:border-cyan-500 focus:outline-none text-slate-200"
+            required
+          />
+          <div className="flex gap-2 mt-2">
+            {presets.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setAmount(preset)}
+                className="px-2 py-1 text-xs font-mono rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition-colors"
+              >
+                {preset} ETH
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={status === "pending"}
+          className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {status === "pending" ? (
+            <>
+              <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+              Broadcasting...
+            </>
+          ) : (
+            `Pay ${amount} ETH`
+          )}
+        </button>
+
+        {status === "success" && (
+          <div className="p-3 rounded-lg bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs">
+            <p className="font-semibold">Transaction Sent!</p>
+            {txHash && (
+              <p className="mt-1 font-mono text-[11px] truncate text-emerald-400">
+                Tx: {txHash}
+              </p>
+            )}
+          </div>
+        )}
+
+        {status === "error" && (
+          <div className="p-3 rounded-lg bg-rose-950/50 border border-rose-800 text-rose-300 text-xs">
+            <p className="font-semibold">Payment Failed</p>
+            <p className="mt-1 text-[11px]">{errorMsg}</p>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+}
+```
+
+---
+
+## 3. Real-Time Gas Tracker Widget (`GasTracker`)
+
+A live telemetry card that displays current EIP-1559 base fee, priority fee, and network congestion status with auto-refresh every 12 seconds.
+
+### SDK Import Usage
+
+```tsx
+import { GasTracker, useGasTracker } from 'vx3/react';
+
+// Ready-to-use widget
+<GasTracker refreshInterval={10000} />
+
+// Or custom UI using hook
+function CustomGas() {
+  const { gas, loading, refresh } = useGasTracker(10000);
+  return <div>Base fee: {gas.baseFee} Gwei ({gas.congestion})</div>;
+}
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `refreshInterval` | `number` | `12000` | Refresh frequency in milliseconds. |
+| `className` | `string` | `undefined` | Container CSS class. |
+| `style` | `CSSProperties` | `undefined` | Inline styling. |
+
+### Standalone Copy-Paste (Tailwind CSS)
+
+```tsx
+import React, { useState, useEffect } from "react";
+import { vx } from "vx3";
+
+interface GasData {
+  baseFee: string;
+  priorityFee: string;
+  congestion: "Low" | "Normal" | "High";
+  lastUpdated: string;
+}
+
+export function GasTracker() {
+  const [gas, setGas] = useState<GasData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const fetchFees = async () => {
+    try {
+      const data = await vx.getGasFees();
+      const baseNum = parseFloat(data.baseFee || "12.0");
+      const congestion = baseNum < 15 ? "Low" : baseNum < 35 ? "Normal" : "High";
+
+      setGas({
+        baseFee: data.baseFee || "12.4",
+        priorityFee: data.priorityFee || "1.5",
+        congestion,
+        lastUpdated: new Date().toLocaleTimeString(),
+      });
+    } catch {
+      setGas({
+        baseFee: "12.4",
+        priorityFee: "1.5",
+        congestion: "Low",
+        lastUpdated: new Date().toLocaleTimeString(),
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchFees();
+    const timer = setInterval(fetchFees, 12000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getBadgeColor = (congestion?: string) => {
+    switch (congestion) {
+      case "Low":
+        return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      case "High":
+        return "bg-rose-500/10 text-rose-400 border-rose-500/20";
+      default:
+        return "bg-amber-500/10 text-amber-400 border-amber-500/20";
+    }
+  };
+
+  return (
+    <div className="p-4 rounded-xl border border-slate-800 bg-slate-950 max-w-xs text-slate-100 shadow-md">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+          <span className="font-semibold text-xs text-slate-300">Live Gas Fees</span>
+        </div>
+        {gas && (
+          <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${getBadgeColor(gas.congestion)}`}>
+            {gas.congestion}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 text-center">
+        <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800/60">
+          <span className="block text-[11px] text-slate-400">Base Fee</span>
+          <span className="font-mono text-sm font-bold text-cyan-400">
+            {loading ? "..." : `${gas?.baseFee} Gwei`}
+          </span>
+        </div>
+        <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800/60">
+          <span className="block text-[11px] text-slate-400">Priority</span>
+          <span className="font-mono text-sm font-bold text-slate-200">
+            {loading ? "..." : `${gas?.priorityFee} Gwei`}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+        <span>Updated: {gas?.lastUpdated || "--:--:--"}</span>
+        <button onClick={fetchFees} className="hover:text-cyan-400 transition-colors">
+          Refresh ↻
+        </button>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## 4. NFT Minting Widget (`NFTMinter`)
+
+An interactive minting card with quantity increments, live total price computation, and minting transaction submission.
+
+### SDK Import Usage
+
+```tsx
+import { NFTMinter } from 'vx3/react';
+
+<NFTMinter
+  title="Genesis Pass"
+  pricePerUnitEth={0.05}
+  contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+  onSuccess={(txHash) => console.log('Minted! Tx:', txHash)}
+  onError={(err) => console.error('Mint failed:', err)}
+/>
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | `string` | `"vx3 Pass"` | Header title. |
+| `pricePerUnitEth` | `number` | `0.05` | Unit price in ETH. |
+| `contractAddress` | `string` | `"0x250e76..."` | NFT contract address. |
+| `onSuccess` | `(txHash: string) => void` | `undefined` | Callback on successful mint. |
+| `onError` | `(err: Error) => void` | `undefined` | Callback on error. |
+
+### Standalone Copy-Paste (Tailwind CSS)
+
+```tsx
+import React, { useState } from "react";
+import { vx } from "vx3";
+
+interface Props {
+  pricePerUnitEth?: number;
+  contractAddress?: string;
+}
+
+export function NFTMinter({
+  pricePerUnitEth = 0.05,
+  contractAddress = "0x250e76987d838a75310c34bf422ea9f1ac4cc906",
+}: Props) {
+  const [quantity, setQuantity] = useState(1);
+  const [status, setStatus] = useState<"idle" | "minting" | "success" | "error">("idle");
+  const [txHash, setTxHash] = useState<string | null>(null);
+
+  const totalPrice = (quantity * pricePerUnitEth).toFixed(3);
+
+  const mint = async () => {
+    setStatus("minting");
+    setTxHash(null);
+
+    try {
+      const result = await vx.mintNFT({
+        to: contractAddress,
+        amountEth: totalPrice,
+      });
+      setTxHash(result.txHash || result.hash || "0xMintConfirmed");
+      setStatus("success");
+    } catch (err) {
+      console.error(err);
+      setStatus("error");
+    }
+  };
+
+  return (
+    <div className="w-full max-w-sm p-5 rounded-xl border border-slate-800 bg-slate-950 text-slate-100 shadow-lg">
+      <div className="aspect-square rounded-lg bg-slate-900 border border-slate-800 mb-4 flex items-center justify-center relative overflow-hidden">
+        <div className="w-24 h-24 rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 opacity-80 blur-lg absolute" />
+        <span className="font-mono text-2xl font-bold text-slate-200 relative z-10">vx3 Pass</span>
+      </div>
+
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-slate-400">Price per unit:</span>
+        <span className="font-mono font-semibold text-cyan-400">{pricePerUnitEth} ETH</span>
+      </div>
+
+      <div className="mt-4 flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+        <span className="text-xs text-slate-400 pl-2">Quantity</span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            className="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold"
+          >
+            -
+          </button>
+          <span className="font-mono font-bold w-4 text-center">{quantity}</span>
+          <button
+            type="button"
+            onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+            className="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+        <span className="text-slate-400">Total Price:</span>
+        <span className="font-mono text-sm font-bold text-slate-100">{totalPrice} ETH</span>
+      </div>
+
+      <button
+        onClick={mint}
+        disabled={status === "minting"}
+        className="w-full mt-4 py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-500 hover:opacity-90 text-slate-950 font-bold text-sm transition-opacity disabled:opacity-50"
+      >
+        {status === "minting" ? "Minting NFT..." : `Mint ${quantity} for ${totalPrice} ETH`}
+      </button>
+
+      {status === "success" && (
+        <p className="mt-3 text-center text-xs text-emerald-400 font-mono">
+          ✓ Minted! Tx: {txHash?.slice(0, 10)}...
+        </p>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+## Next Steps
+
+- [Vue 3 Components](/components/vue) — View Vue 3 implementations of these components.
+- [API Reference: React](/api/react-components) — Low-level React hooks (`useWallet`, `usePayment`, `<Payment />`).
+- [CLI Reference](/commands) — Scaffold new React projects with `vx3 setup react` or `vx3 generate`.

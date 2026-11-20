@@ -1,0 +1,82 @@
+---
+title: フロントエンドコンポーネント
+description: vx3 を活用した、React および Vue 3 向け Web3 コンポーネント集。SDK からの直接インポートまたはコピペ導入に対応。
+sidebar:
+  order: 1
+  label: 概要
+  group:
+    label: フロントエンド
+---
+
+# フロントエンド用 Web3 コンポーネント
+
+`vx3` は、モダンなフロントエンドフレームワーク向けに設計された Web3 UI コンポーネントを提供します。用途に合わせて2種類の方法で利用できます：
+
+1. **SDK から直接インポート (`vx3/react` & `vx3/vue`)**: 追加の UI ライブラリ不要で、型安全なコンポーネントとフックを即座にインポートして利用できます。
+2. **スタンドアロンのコピペ導入**: Tailwind CSS でスタイリングされた TypeScript コードをプロジェクト内にコピーし、デザインや挙動を自由にカスタマイズできます。
+
+お使いのフレームワークを選択して、インポート方法、Props 仕様、およびソースコードをご確認ください：
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
+  <a href="/ja/components/react" class="block p-5 rounded-lg border border-border bg-card hover:border-cyan-500/50 hover:bg-accent/40 transition-all no-underline group">
+    <div class="flex items-center gap-2 mb-2 font-semibold text-lg text-foreground group-hover:text-cyan-500 transition-colors">
+      <span>React (TSX)</span>
+      <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-500 font-mono">React 18+</span>
+    </div>
+    <p class="text-sm text-muted-foreground m-0">
+      <code>vx3/react</code> から直接インポート、またはフックと Tailwind を備えた自己完結型 TSX コードをコピー可能。
+    </p>
+  </a>
+  <a href="/ja/components/vue" class="block p-5 rounded-lg border border-border bg-card hover:border-emerald-500/50 hover:bg-accent/40 transition-all no-underline group">
+    <div class="flex items-center gap-2 mb-2 font-semibold text-lg text-foreground group-hover:text-emerald-500 transition-colors">
+      <span>Vue 3 (SFC)</span>
+      <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 font-mono">Vue 3.3+</span>
+    </div>
+    <p class="text-sm text-muted-foreground m-0">
+      <code>vx3/vue</code> から直接インポート、または Composition API による単一ファイルコンポーネントをコピー可能。
+    </p>
+  </a>
+</div>
+
+---
+
+## 収録コンポーネント一覧
+
+| コンポーネント | 説明 | 各フレームワーク |
+| --- | --- | --- |
+| **ウォレット接続ボタン** (`ConnectWallet`) | ウォレット検出、接続要求、アカウント変更監視、ネットワーク切り替え、アドレスコピー。 | [React](/ja/components/react#1-ウォレット接続ボタン-connectwallet) · [Vue 3](/ja/components/vue#1-ウォレット接続ボタン-connectwallet) |
+| **送金・決済カード** (`SendPayment`) | 送金先アドレス入力、ETH/USD 換算表示、残高チェック、ガス代見積もり、送金トランザクション送信。 | [React](/ja/components/react#2-送金決済カード-sendpayment) · [Vue 3](/ja/components/vue#2-送金決済カード-sendpayment) |
+| **リアルタイムガス代モニター** (`GasTracker`) | RPC から基本手数料・優先手数料をポーリングし、混雑度（低・中・高）を視覚的に表示。 | [React](/ja/components/react#3-リアルタイムガス代モニター-gastracker) · [Vue 3](/ja/components/vue#3-リアルタイムガス代モニター-gastracker) |
+| **NFT ミントカード** (`NFTMinter`) | トークンID、受取アドレス、ミント価格、数量増減ステッパー、合計計算、ミントトランザクション実行。 | [React](/ja/components/react#4-nft-ミントカード-nftminter) · [Vue 3](/ja/components/vue#4-nft-ミントカード-nftminter) |
+
+---
+
+## 2つの導入アプローチ
+
+### 1. SDK からインポート（迅速なプロトタイピングに最適）
+
+`vx3` パッケージに React 向けエクスポート (`vx3/react`) および Vue 3 向けエクスポート (`vx3/vue`) がバンドルされています。
+
+```tsx
+// React
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/react';
+```
+
+```vue
+<!-- Vue 3 -->
+<script setup lang="ts">
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/vue';
+</script>
+```
+
+### 2. コピペ導入（自社ブランド・デザインに合わせたカスタマイズに最適）
+
+Tailwind CSS クラスを用いた完全なコンポーネントコードを掲載しています。プロジェクトの `components/` ディレクトリにコピーして、デザインやトランザクションロジックを自由に改変できます。
+
+---
+
+## 関連リソース
+
+- [React フック & 決済リファレンス](/ja/api/react-components) — `useWallet`、`usePayment`、`<Payment />` の詳細 API。
+- [プロジェクトのセットアップ (`vx3 setup`)](/ja/commands/setup) — 既存プロジェクトに React 環境を自動構成。
+- [テンプレート生成 (`vx3 generate`)](/ja/commands/generate) — React / Vue のボイラープレートを生成。

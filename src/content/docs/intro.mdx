@@ -52,10 +52,11 @@ A lightweight local API server that mediates between your frontend and the block
 - Secure transaction signing on the server side without exposing private keys in the browser
 - Server-Sent Events (SSE) for push notifications on transaction confirmations
 
-### 5. Drop-in React Components & Hooks
-Accelerate frontend development with pre-built UI components and React hooks available under `vx3/react`:
-- `<Payment />` ready-to-use checkout and payment modal
+### 5. Drop-in Frontend Components & Hooks
+Accelerate frontend development with pre-built UI components and hooks available under `vx3/react` and `vx3/vue`:
+- `<ConnectWallet />`, `<SendPayment />`, `<GasTracker />`, `<NFTMinter />`, and `<Payment />`
 - `useWallet` for multi-provider wallet connection state
+- `useGasTracker` for real-time EIP-1559 gas fee telemetry
 - `usePayment` for monitoring transaction lifecycles and confirmations
 
 ### 6. Built-in Regulatory & Compliance Overviews

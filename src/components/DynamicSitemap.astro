@@ -45,16 +45,16 @@ const categoryDefs = [
     match: (id: string) => /^(ja\/)?commands(\/|$)/.test(id),
   },
   {
+    key: "components",
+    title: isJa ? "フロントエンドコンポーネント" : "Frontend Components",
+    icon: "ph:browsers",
+    match: (id: string) => /^(ja\/)?components(\/|$)/.test(id),
+  },
+  {
     key: "api",
     title: isJa ? "TypeScript SDK & API" : "TypeScript SDK & API",
     icon: "ph:code",
     match: (id: string) => /^(ja\/)?api(\/|$)/.test(id),
-  },
-  {
-    key: "components",
-    title: isJa ? "フロントエンドコンポーネント" : "Frontend Components",
-    icon: "ph:browsers",
-    match: (id: string) => /^(ja\/)?components\.mdx?$/.test(id),
   },
   {
     key: "skills",
@@ -85,7 +85,7 @@ const categories = categoryDefs
         url: getDocUrl(d.id),
         title: d.data.title,
         description: d.data.description,
-        order: d.data.sidebar?.order ?? 99,
+        order: typeof d.data.sidebar === "object" && d.data.sidebar ? (d.data.sidebar.order ?? 99) : 99,
       }))
       .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 
@@ -237,7 +237,6 @@ const t = {
       root.__bound = true;
 
       const input = root.querySelector("[data-sitemap-search]");
-      const cards = root.querySelectorAll(".sitemap-doc-card");
       const groups = root.querySelectorAll(".sitemap-category-group");
       const emptyNotice = root.querySelector("[data-sitemap-empty]");
 

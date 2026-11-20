@@ -13,11 +13,11 @@ type Page = Awaited<ReturnType<typeof getOgImagePages>>[string];
 
 export const GET: APIRoute<{ page: Page }> = async ({ props: { page } }) =>
   new Response(
-    await renderPageCard({
+    (await renderPageCard({
       section: await getPageSection(page),
       title: page.title,
       description: page.description,
-    }),
+    })) as unknown as BodyInit,
     {
       headers: {
         "Content-Type": "image/png",

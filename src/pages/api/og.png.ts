@@ -11,7 +11,7 @@ export const GET: APIRoute = async () => {
     badge: "vx3 CLI v0.1",
   });
 
-  return new Response(pngBuffer, {
+  return new Response(pngBuffer as unknown as BodyInit, {
     status: 200,
     headers: {
       "Content-Type": "image/png",
