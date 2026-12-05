@@ -9,47 +9,30 @@ This section covers installing `vx3` and every command its CLI exposes, one page
 
 ## Prerequisites
 
-<<<<<<< HEAD
-- Node.js 18 or higher
-- npm / pnpm / yarn / bun (or any one of them)
-=======
 - Bun 1.0 or higher (recommended), or Node.js 18 or higher
 - bun (recommended) / npm / pnpm / yarn (or any one of them)
->>>>>>> features-preview
 
 ## Installation
 
 ### Using as a global CLI
 
 ```bash
-<<<<<<< HEAD
-npm install -g vx3
-=======
 bun add -g vx3
 # or: npm install -g vx3
->>>>>>> features-preview
 ```
 
 ### Add as a dependency to your project
 
 ```bash
-<<<<<<< HEAD
-npm install vx3
-=======
 bun add vx3
 # or: npm install vx3
->>>>>>> features-preview
 ```
 
 ### One-off execution (no installation required)
 
 ```bash
-<<<<<<< HEAD
-npx vx3 <command>
-=======
 bunx vx3 <command>
 # or: npx vx3 <command>
->>>>>>> features-preview
 ```
 
 ### Building from source
@@ -66,29 +49,6 @@ bun link        # exposes the `vx3` binary globally
 
 | Command | Description | Details |
 | --- | --- | --- |
-<<<<<<< HEAD
-| `vx3 init [name]` | Initialize a new project with default settings. | [Project setup](/docs/commands/project) |
-| `vx3 create [name]` | Scaffold a new project (interactive when `name` is omitted). | [Project setup](/docs/commands/project) |
-| `vx3 api` | Start the local helper API server (port 8545). | [`vx3 api`](/docs/commands/api-server) |
-| `vx3 dash` | Open the real-time developer dashboard (port 4000). | [`vx3 dash`](/docs/commands/dashboard) |
-| `vx3 setup hardhat\|react` | Add Hardhat or a React frontend to the current project. | [`vx3 setup`](/docs/commands/setup) |
-| `vx3 rpc init\|list` | Manage or query RPC endpoints from `vx.config.json`. | [`vx3 rpc`](/docs/commands/rpc) |
-| `vx3 pay <to> <amount>` | Send a transaction. | [`vx3 pay`](/docs/commands/pay) |
-| `vx3 gas` | Show current gas fees from your RPC. | [`vx3 gas`](/docs/commands/gas) |
-| `vx3 ipfs fetch <cid>` | Fetch content from IPFS by CID. | [`vx3 ipfs`](/docs/commands/ipfs) |
-| `vx3 generate` | Generate templates (react, vue). | [`vx3 generate`](/docs/commands/generate) |
-| `vx3 compile <entry.sol>` | Compile Solidity using the VXC custom compiler. | [`vx3 compile`](/docs/commands/compile) |
-| `vx3 nft mint <contract>` | Mint an NFT. | [`vx3 nft`](/docs/commands/nft) |
-| `vx3 sol hello` | Solidity helper sample. | [Misc](/docs/commands/misc) |
-| `vx3 info` | Display the remote VX platform version. | [Misc](/docs/commands/misc) |
-| `vx3 --version`, `-v` | Show SDK version. | [Misc](/docs/commands/misc) |
-| `vx3 help` | Show the help screen. | [Misc](/docs/commands/misc) |
-
-## See also
-
-- [Introduction](/docs) — a 5-minute quickstart for installing and running `vx3`.
-- [API Reference](/docs/api) — using `vx3` programmatically.
-=======
 | `vx3 init [name]` | Initialize a new project with default settings. | [Project setup](/commands/project) |
 | `vx3 create [name]` | Scaffold a new project (interactive when `name` is omitted). | [Project setup](/commands/project) |
 | `vx3 api` | Start the local helper API server (port 8545). | [`vx3 api`](/commands/api-server) |
@@ -110,4 +70,3 @@ bun link        # exposes the `vx3` binary globally
 
 - [Introduction](/intro) — a 5-minute quickstart for installing and running `vx3`.
 - [API Reference](/api) — using `vx3` programmatically.
->>>>>>> features-preview

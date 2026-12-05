@@ -31,22 +31,12 @@ The file is a JSON array of endpoints (a single object is also accepted). `vx3 r
 | Entry type | Required fields | Notes |
 | --- | --- | --- |
 | `rpc` (default) | `host`, `port`, `protocol` (`http`, `https`, `ws`, `wss`) | The **first** RPC entry is the default for `pay`, `gas`, `nft`, `api`, `dash` and `getRpcUrl()`. |
-<<<<<<< HEAD
-| `ipfs` | `gateway` (URL) **or** `api` (`host`, `port`, `protocol`) | Used by [`vx3 ipfs`](/docs/commands/ipfs). |
-=======
 | `ipfs` | `gateway` (URL) **or** `api` (`host`, `port`, `protocol`) | Used by [`vx3 ipfs`](/commands/ipfs). |
->>>>>>> features-preview
 
 A missing, non-JSON, or invalid file produces a clear error (`vx3 rpc init` creates a new one).
 
 ## See also
 
-<<<<<<< HEAD
-- [Commands overview](/docs/commands)
-- [`vx3 api`](/docs/commands/api-server) and [`vx3 dash`](/docs/commands/dashboard) — both proxy to this RPC.
-- [`vx3 pay`](/docs/commands/pay) and [`vx3 gas`](/docs/commands/gas) — default to this RPC when `--rpc` is omitted.
-=======
 - [Commands overview](/commands)
 - [`vx3 api`](/commands/api-server) and [`vx3 dash`](/commands/dashboard) — both proxy to this RPC.
 - [`vx3 pay`](/commands/pay) and [`vx3 gas`](/commands/gas) — default to this RPC when `--rpc` is omitted.
->>>>>>> features-preview

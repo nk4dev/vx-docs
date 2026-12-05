@@ -23,15 +23,6 @@ vx3 compile contracts/Token.sol \
 | `--evm <version>` | compiler default | Target EVM version (e.g. `cancun`). |
 | `--base <dir>` | current directory | Base path for import resolution. |
 | `--metadata` | off | Emit Solidity metadata. |
-<<<<<<< HEAD
-| `--remap k=v` | — | Add an import remapping (repeatable). |
-
-Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and are deploy-ready. Warnings are printed to stderr; the command exits with code `1` if any compile error is reported.
-
-## See also
-
-- [Commands overview](/docs/commands)
-=======
 | `--remap k=v` | — | Add an import remapping (`--remap k=v` or `--remap=k=v`, repeatable). |
 
 Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and are deploy-ready. Warnings are printed to stderr; the command exits with code `1` if any compile error is reported. If there are compilation errors, no artifacts are written.
@@ -87,4 +78,3 @@ const { artifacts, errors, sources } = compiler.compile({
 ## See also
 
 - [Commands overview](/commands)
->>>>>>> features-preview

@@ -21,14 +21,9 @@ const { txHash, receipt } = await vx.mintNFT({
 
 | Option | Type | Description |
 | --- | --- | --- |
-<<<<<<< HEAD
-| `rpcUrl` | `string` | **Required.** RPC endpoint. |
-| `privateKey` | `string` | **Required.** Hex private key of the signer. |
-=======
 | `rpcUrl` | `string` | Required unless `signer` is provided. RPC endpoint. |
 | `privateKey` | `string` | Required unless `signer` is provided. Hex private key of the signer. |
 | `signer` | `Signer` | Optional ethers `Signer` (connected to a provider) in place of `rpcUrl` + `privateKey`. |
->>>>>>> features-preview
 | `contractAddress` | `string` | **Required.** The NFT contract. |
 | `to` | `string` | Recipient. Defaults to the signer's address. |
 | `tokenId` | `number \| bigint` | For `mint(address,uint256)`-style contracts. |
@@ -36,11 +31,7 @@ const { txHash, receipt } = await vx.mintNFT({
 | `functionName` | `string` | Call a custom function; `to`, then `tokenId` / `tokenURI` (when given) are its arguments. |
 | `abi` | `string[]` | Human-readable ABI fragments overriding the default ERC-721 signatures. |
 | `gasLimit` | `number` | Optional. |
-<<<<<<< HEAD
-| `maxFeePerGas`, `maxPriorityFeePerGas` | `string` | Optional, in gwei. |
-=======
 | `maxFeePerGas`, `maxPriorityFeePerGas` | `string` | Optional, in gwei (decimal strings such as `'1.5'` are supported). |
->>>>>>> features-preview
 
 ## Which function is called
 
@@ -51,11 +42,7 @@ Without `functionName`, the call is chosen from the options you pass:
 - both → throws: the default ABI has no `(address,uint256,string)` overload. Provide only one, or use `functionName` with a custom `abi`.
 - neither → throws.
 
-<<<<<<< HEAD
-The promise resolves after one confirmation with `{ txHash, receipt }`.
-=======
 The promise resolves after one confirmation with `{ txHash, receipt, to, tokenId }` (`tokenId` is extracted from the ERC-721 `Transfer` event log when emitted). Reverted transactions reject with `Mint failed: <reason>`.
->>>>>>> features-preview
 
 ## Contract check
 
@@ -63,12 +50,6 @@ Before sending anything, `mintNFT()` verifies that `contractAddress` holds contr
 
 ## See also
 
-<<<<<<< HEAD
-- [API overview](/docs/api)
-- [`vx3 nft mint`](/docs/commands/nft) — the CLI equivalent.
-- [`vx3 ipfs`](/docs/commands/ipfs) — fetch metadata behind an `ipfs://` URI.
-=======
 - [API overview](/api)
 - [Preview features](/preview) — `quickMint()` and `deployNFT()`, under test and not yet released.
 - [`vx3 ipfs`](/commands/ipfs) — fetch metadata behind an `ipfs://` URI.
->>>>>>> features-preview

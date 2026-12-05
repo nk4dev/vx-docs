@@ -1,45 +1,4 @@
 {
-<<<<<<< HEAD
-	"name": "vx-docs-dev",
-	"version": "0.0.0",
-	"private": true,
-	"type": "module",
-	"scripts": {
-		"build:search": "bun run scripts/build-search-index.ts",
-		"predev": "bun run build:search",
-		"dev": "vite",
-		"prebuild": "bun run build:search",
-		"build": "tsc -b && vite build",
-		"preview": "vite preview",
-		"pages:preview": "wrangler pages dev ./dist",
-		"deploy": "bun run build && wrangler pages deploy ./dist"
-	},
-	"dependencies": {
-		"fumadocs-core": "^15.0.0",
-		"fumadocs-ui": "^15.0.0",
-		"react": "^19.0.0",
-		"react-dom": "^19.0.0",
-		"react-router-dom": "^7.1.5"
-	},
-	"devDependencies": {
-		"@mdx-js/rollup": "^3.1.0",
-		"@tailwindcss/vite": "^4.3.1",
-		"@types/node": "^26.5.1",
-		"@types/react": "^19.0.0",
-		"@types/react-dom": "^19.0.0",
-		"@vitejs/plugin-react": "^4.3.4",
-		"remark-frontmatter": "^5.0.0",
-		"remark-gfm": "^4.0.1",
-		"remark-mdx-frontmatter": "^5.0.0",
-		"tailwindcss": "^4.0.0",
-		"typescript": "^5.7.2",
-		"vite": "^6.3.5",
-		"wrangler": "^4.65.0"
-	},
-	"engines": {
-		"node": ">=20.0"
-	}
-=======
   "name": "vx-docs",
   "version": "0.1.4",
   "private": true,
@@ -78,5 +37,4 @@
     "typescript": "^5.8.3",
     "wrangler": "^4.95.0"
   }
->>>>>>> features-preview
 }

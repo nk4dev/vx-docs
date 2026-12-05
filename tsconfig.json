@@ -1,11 +1,4 @@
 {
-<<<<<<< HEAD
-  "files": [],
-  "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" }
-  ]
-=======
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "paths": {
@@ -14,5 +7,4 @@
   },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"]
->>>>>>> features-preview
 }
