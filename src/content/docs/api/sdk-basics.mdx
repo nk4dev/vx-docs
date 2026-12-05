@@ -27,28 +27,49 @@ vx.getGasFees('http://127.0.0.1:8545').then(console.log);
 
 ### Node.js ES modules
 
+<<<<<<< HEAD
 The package is CommonJS. From a native Node.js ES module (`.mjs`, or `"type": "module"`), use the default import — `import { getGasFees } from 'vx3'` is rejected by Node. Bundlers such as Vite accept both forms.
 
 ```js
 import vx from 'vx3';
 const fees = await vx.getGasFees('http://127.0.0.1:8545');
+=======
+Both default and named imports work in native Node.js ES modules (`.mjs` or `"type": "module"`) as well as bundlers like Vite:
+
+```js
+import vx, { getGasFees } from 'vx3';
+const fees = await getGasFees('http://127.0.0.1:8545');
+>>>>>>> features-preview
 ```
 
 ## Reference
 
 | Member | Description |
 | --- | --- |
+<<<<<<< HEAD
 | `getRpcUrl()` | URL of the first RPC endpoint in `vx.config.json`. |
+=======
+| `getRpcUrl()` | URL of the first RPC endpoint in `vx.config.js` or `vx.config.json`. |
+>>>>>>> features-preview
 | `instance(configPath?)` | Loads the config and returns `{ config, configs, rpcUrl }` (first endpoint, all entries, resolved URL). |
 | `getBlockNumber(rpcUrl)` | Latest block number (`Promise<number>`). |
 | `getBalance(rpcUrl, address)` | Balance in ETH as a `number`. Throws on an empty address. |
 | `getGasFees(rpcUrl)` | Current fee data — see below. |
+<<<<<<< HEAD
 | `payment.sendPayment(opts)` | See [Payments](/docs/api/payments). |
 | `mintNFT(opts)` / `nft.mintNFT` | See [NFT minting](/docs/api/nft-minting). |
 | `data` (also the named export `vx`) | The namespace holding `getBlockNumber`, `getBalance` and `getGasFees`. |
 | `GasFees` (type) | The return type of `getGasFees()`: `import type { GasFees } from 'vx3'`. |
 
 `getRpcUrl()` and `instance()` read the RPC configured via [`vx3 rpc init`](/docs/commands/rpc). They **throw** a `VxConfigError` (they never exit the process) if `vx.config.json` is missing, malformed, or has no RPC endpoint.
+=======
+| `payment.sendPayment(opts)` | See [Payments](/api/payments). |
+| `mintNFT(opts)` / `nft.mintNFT` | See [NFT minting](/api/nft-minting). |
+| `data` (also the named export `vx`) | The namespace holding `getBlockNumber`, `getBalance` and `getGasFees`. |
+| `GasFees` (type) | The return type of `getGasFees()`: `import type { GasFees } from 'vx3'`. |
+
+`getRpcUrl()` and `instance()` read the RPC configured in [`vx.config.js` / `vx.config.json`](/vx-config) (or [`vx3 rpc init`](/commands/rpc)). They **throw** a `VxConfigError` (they never exit the process) if the config is missing, malformed, or has no RPC endpoint.
+>>>>>>> features-preview
 
 ### getGasFees
 
@@ -70,7 +91,11 @@ Uses EIP-1559 fields when available and falls back to the legacy `gasPrice`. Eve
 }
 ```
 
+<<<<<<< HEAD
 ## Reading `vx.config.json` directly
+=======
+## Reading `vx.config.js` / `vx.config.json` directly
+>>>>>>> features-preview
 
 The loader the CLI uses is available from the `vx3/core/config` subpath. It is library-safe: problems are reported by throwing `VxConfigError`, never by logging or exiting.
 
@@ -98,5 +123,10 @@ try {
 
 ## See also
 
+<<<<<<< HEAD
 - [API overview](/docs/api)
 - [`vx3 gas`](/docs/commands/gas) — the CLI equivalent of `getGasFees()`.
+=======
+- [API overview](/api)
+- [`vx3 gas`](/commands/gas) — the CLI equivalent of `getGasFees()`.
+>>>>>>> features-preview

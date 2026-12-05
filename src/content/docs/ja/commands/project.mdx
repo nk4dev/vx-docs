@@ -1,0 +1,39 @@
+---
+title: init & create
+description: 新しい vx3 プロジェクトを作成します。
+---
+
+# `vx3 init` / `vx3 create`
+
+## `vx3 init [name]`
+
+同梱のテンプレートから新しいプロジェクトディレクトリを作成します。作成先はカレントディレクトリ内の `name` で、省略時は `my-vx-project` を使用します。同名のディレクトリがすでに存在する場合はエラーとなります。
+
+```bash
+vx3 init
+vx3 init my-app
+```
+
+`name` は単純なディレクトリ名でなければなりません。絶対パスや `.` / `..` を含む指定は拒否されます。
+
+## `vx3 create [name]`
+
+新しいプロジェクトを作成します。`--template`（`-t`）を指定すると `react` または `vue` の Vite + TypeScript プロジェクトを生成します。指定しない場合は、`name` ありで `vx3 init` と同じ動作になり、`name` 省略時は対話形式のプロンプトが起動します。
+
+```bash
+vx3 create
+vx3 create my-app
+vx3 create my-react-app --template react
+vx3 create my-vue-app -t vue
+```
+
+| オプション | 説明 |
+| --- | --- |
+| `-t, --template <template>` | 生成するフレームワークテンプレート（`react` または `vue`）。 |
+| `--sdk-version <version>` | 依存する `vx3` のバージョン（`--template` 指定時）。 |
+| `--debug` | ローカルの `vx3` パッケージをリンク（`--template` 指定時）。 |
+
+## 関連項目
+
+- [コマンドの概要](/ja/commands)
+- [`vx3 setup`](/ja/commands/setup) — 既存のプロジェクトに Hardhat または React フロントエンドを追加します。

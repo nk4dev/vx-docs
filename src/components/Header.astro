@@ -1,0 +1,158 @@
+---
+import Logo from "./Logo.astro";
+import type { SidebarSection } from "@cloudflare/nimbus-docs/types";
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import { Button } from "./ui/button";
+import { LinkButton } from "./ui/link-button";
+import { ThemeToggle } from "./ui/theme-toggle";
+import LanguageToggle from "./LanguageToggle.astro";
+import SearchTrigger from "./ui/search/SearchTrigger.astro";
+import { config } from "virtual:nimbus/config";
+import { getCollectionUrl, getSidebarSections, stripBase, withBase } from "@cloudflare/nimbus-docs/runtime";
+
+interface Props {
+  /** Astro collection id for the current page, forwarded from DocsLayout. */
+  collection?: string;
+  /** Astro entry id for the current page, forwarded from DocsLayout. */
+  entryId?: string;
+  /**
+   * Whether the page has a sidebar to open. When `false`, the mobile
+   * menu button is hidden — pages that opted out via `sidebar: false`
+   * shouldn't show a button that opens an empty dialog. Default `true`.
+   */
+  showSidebar?: boolean;
+  sections?: SidebarSection[];
+}
+
+// `entryId` is part of Props as a forward-compat hook (the version-switcher
+// recipe reads it) but the base Header doesn't use it — leave it off the
+// destructure to avoid an unused-var warning.
+const { collection, showSidebar = true, sections: sectionsProp } = Astro.props;
+
+// Normalize trailing slash so isActive matches sidebar hrefs.
+const currentSlug = stripBase(Astro.url.pathname, import.meta.env.BASE_URL).replace(/\/$/, "") || "/";
+const isJa = currentSlug === "/ja" || currentSlug.startsWith("/ja/");
+const sidebarSections =
+  sectionsProp ?? (await getSidebarSections(currentSlug, { collection }));
+// Filter sections by current language
+const filteredSidebarSections = (sidebarSections ?? []).filter((s) => {
+  if (isJa) return s.href === "/ja" || s.href?.startsWith("/ja/");
+  return s.href !== "/ja" && !s.href?.startsWith("/ja/");
+});
+
+// An API reference beside the docs isn't in the docs sidebar, so the docs and
+// each reference become the tabs. A reference served at the root is the site.
+const apiHrefs = (
+  await Promise.all((config.api ?? []).map(async (entry) => ({ entry, href: await getCollectionUrl(entry.collection) })))
+).filter(({ href }) => href !== "/");
+// The reference the page is in: the longest mount that is the path or a folder of it.
+const mountOf = (href: string) => href.replace(/\/$/, "");
+const activeApi = apiHrefs
+  .filter(({ href }) => currentSlug === mountOf(href) || currentSlug.startsWith(`${mountOf(href)}/`))
+  .sort((a, b) => b.href.length - a.href.length)[0];
+const sections =
+  filteredSidebarSections.length >= 2 || sectionsProp || apiHrefs.length === 0
+    ? filteredSidebarSections
+    : [
+        // A page outside every collection (the 404) is in neither tab.
+        { label: isJa ? "ドキュメント" : "Docs", href: isJa ? "/ja/intro" : "/intro", isActive: activeApi === undefined && collection !== undefined },
+        ...apiHrefs.map((api) => ({
+          label: apiHrefs.length === 1 ? "API reference" : (api.entry.label ?? api.entry.collection),
+          href: api.href,
+          isActive: api === activeApi,
+        })),
+      ];
+const showSections = sections.length >= 2;
+const homeHref = withBase(isJa ? "/ja" : "/", import.meta.env.BASE_URL);
+const resolveSectionHref = (href: string): string =>
+  withBase(href, import.meta.env.BASE_URL);
+---
+
+<header class="sticky top-0 z-30 border-b border-border bg-card/80 backdrop-blur-lg">
+  <div class="mx-auto flex items-center justify-between gap-2 sm:gap-3 h-14 px-3 sm:px-4 lg:px-6">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      {showSidebar && (
+        <Button
+          variant="ghost"
+          shape="square"
+          size="sm"
+          icon="ph:list"
+          aria-label="Open navigation"
+          data-menu-btn
+          class="md:hidden text-muted-foreground shrink-0"
+        />
+      )}
+      <slot name="brand">
+        <a href={homeHref} class="flex shrink-0 items-center gap-2 sm:gap-2.5 text-foreground transition-opacity hover:opacity-80 no-underline">
+          <div class="flex items-center justify-center p-1 rounded-md bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+            <Logo class="h-4.5 w-4.5 shrink-0" />
+          </div>
+          <span class="font-bold text-base tracking-tight font-mono">vx<span class="text-cyan-500">3</span></span>
+          <span class="rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+            Beta
+          </span>
+          <span class="sr-only">{config.title} (Beta)</span>
+        </a>
+      </slot>
+
+      {showSections && (
+        <nav aria-label="Sections" class="hidden md:flex items-center gap-1 ms-3 ps-3 sm:ms-4 sm:ps-4 border-s border-border h-6 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {sections.map((section) => (
+            <a
+              href={resolveSectionHref(section.href)}
+              aria-current={section.isActive ? "page" : undefined}
+              class:list={[
+                "px-2.5 py-1 rounded-md text-[0.8125rem] font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
+                section.isActive
+                  ? "text-foreground bg-accent"
+                  : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
+              ]}
+            >
+              {section.label}
+            </a>
+          ))}
+        </nav>
+      )}
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <slot name="actions" />
+      {config.search !== false && <SearchTrigger />}
+      {config.github && (
+        <LinkButton
+          href={config.github}
+          variant="minimal"
+          shape="square"
+          size="sm"
+          aria-label="GitHub"
+          target="_blank"
+          rel="noopener"
+          class="text-muted-foreground"
+        >
+          <Icon name="ph:github-logo" class="w-4 h-4" />
+        </LinkButton>
+      )}
+      <LanguageToggle />
+      <ThemeToggle />
+    </div>
+  </div>
+  {/* Phones: the tabs on a row of their own under the bar. */}
+  {showSections && (
+    <nav aria-label="Sections" data-nb-header-tabs class="md:hidden flex items-center gap-1.5 h-9 px-3 border-t border-border/40 bg-card/50 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {sections.map((section) => (
+        <a
+          href={resolveSectionHref(section.href)}
+          aria-current={section.isActive ? "page" : undefined}
+          class:list={[
+            "px-2.5 py-1 rounded-md text-xs font-medium no-underline transition-colors shrink-0 whitespace-nowrap",
+            section.isActive
+              ? "text-foreground bg-accent"
+              : "text-muted-foreground hover:text-foreground hover:bg-accent/60",
+          ]}
+        >
+          {section.label}
+        </a>
+      ))}
+    </nav>
+  )}
+</header>

@@ -1,0 +1,135 @@
+---
+title: React コンポーネントとフック
+description: 同梱の <Payment /> コンポーネントと、usePayment、usePaymentStatus、usePaymentDialog、useWallet。
+---
+
+# React コンポーネントとフック
+
+`vx3` には、そのまま使える Web3 コンポーネント（`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`）と、支払い・ガス監視・ウォレット接続のためのフックが同梱されています。React 専用のエントリ `vx3/react`（または `vx3`）から import できます。
+
+```tsx
+import {
+  ConnectWallet,
+  SendPayment,
+  GasTracker,
+  NFTMinter,
+  Payment,
+  useWallet,
+  useGasTracker,
+  useNFTMinter,
+  usePayment,
+} from 'vx3/react';
+```
+
+`react` と `react-dom`（18 以上）は任意の peer dependency なので、アプリ側でインストールしてください。SDK のそれ以外の部分は React なしで読み込めます。React が必要になるのは、これらのエクスポートを実際に使ったときだけです。
+
+[`vx3 setup react`](/ja/commands/setup) や [`vx3 generate`](/ja/commands/generate) で生成されるデモアプリには、同じコンポーネントとフックの独立したコピーが含まれているため、自由に編集できます。
+
+```tsx
+import { Payment } from 'vx3';
+
+<Payment
+  to="0xRecipientAddress"
+  amount="0.01"
+  mode="wallet" // "wallet" は window.ethereum を使用、"api" は /api/pay に POST
+  onSuccess={(result) => console.log(result.txHash)}
+  onError={(error) => console.error(error)}
+/>;
+```
+
+## `<Payment />` の props
+
+| Prop | 型 | 説明 |
+| --- | --- | --- |
+| `to` | `string` | 受取人のアドレス。 |
+| `amount` | `string` | ETH 単位の金額（10 進数の文字列。下記の「金額」を参照）。 |
+| `mode` | `"rpc" \| "wallet" \| "api"` | 支払いの経路（既定は `"wallet"`、`rpcUrl` 指定時は `"rpc"`）。 |
+| `currency` | `string` | API に送られるラベル（デフォルトは `ETH`）。 |
+| `apiEndpoint` | `string` | `"api"` モードで使うエンドポイント（デフォルトは `/api/pay`）。 |
+| `rpcUrl` | `string` | `"rpc"` モードで直接接続する RPC URL（既定 `http://localhost:8545`）、または `"api"` モードで転送される URL。 |
+| `onSuccess` | `(result: PaymentResult) => void` | `{ txHash, receipt? }` を引数に呼び出されます。 |
+| `onError` | `(error: Error) => void` | 失敗時に呼び出されます。 |
+| `className` | `string` | ルートコンテナの CSS クラス。 |
+| `style` | `CSSProperties` | ルートコンテナのインラインスタイル。 |
+
+## 支払いモード
+
+- **`rpc`**: SDK から直接 EVM JSON-RPC ノード（`eth_accounts` + `eth_sendTransaction`、既定 `http://localhost:8545`）に接続します。`vx3 api` サーバーは不要です。
+- **`wallet`**: ブラウザウォレット（`window.ethereum`、例: MetaMask）にアカウントを要求し、`eth_sendTransaction` でトランザクションを送信します。秘密鍵がウォレットの外に出ることはありません。
+- **`api`**: `{ to, amountEth, rpcUrl, currency }` を `apiEndpoint` に POST します。`/api/pay` は [`vx3 api`](/ja/commands/api-server) が提供しており、サーバーの `PRIVATE_KEY`（または開発用アカウント）で署名します。リクエストで秘密鍵を受け付けることはありません。
+
+`usePayment()` で `mode` を省略した場合は、`rpcUrl` が指定されていれば `'rpc'`、`window.ethereum` があれば `'wallet'`、それ以外は `'rpc'` が選択されます。
+
+`vx3 api` は、他のオリジンからのブラウザリクエストを拒否します。アプリを開発サーバーで動かしている場合は、`--allow-origin <アプリのオリジン>` を付けて起動してください。詳しくは [`vx3 api`](/ja/commands/api-server) の「フロントエンドの開発サーバーから使う」を参照してください。
+
+## 金額
+
+金額は浮動小数点ではなく文字列による厳密な計算で ETH から wei に変換されます。そのため `"0.57"` はちょうど `570000000000000000` wei として送信されます。金額は小数点以下 18 桁までの負でない 10 進数でなければなりません。それ以外（`"abc"`、`"-1"`、`"1e18"`、小数 19 桁以上）は、ウォレットに署名を求める前に `Invalid amount: ...` で失敗します。
+
+## フック
+
+独自の UI を作る場合は、内部で使われているフックを直接利用できます。
+
+```tsx
+import { usePayment, usePaymentStatus, usePaymentDialog } from 'vx3';
+
+const { pay, state } = usePayment();
+await pay({ to: '0xRecipientAddress', amount: '0.01', mode: 'wallet' });
+```
+
+| フック | 戻り値 |
+| --- | --- |
+| `usePayment()` | `{ pay(options), state }` — `pay` は `{ txHash, receipt? }` で解決され、失敗時は `Error` で reject されます。 |
+| `usePaymentStatus()` | 現在の状態（`status`: `idle \| pending \| success \| error`、および `txHash` / `receipt` / `error`）と、`setPending`、`setSuccess`、`setError`、`reset`。 |
+| `usePaymentDialog()` | 支払いモーダルを組み込むための `{ isOpen, open, close, toggle }`。 |
+| `useGasTracker(options?)` | `{ data, loading, error, refresh }` — EIP-1559 ガス代を定期取得（`rpcUrl`, `pollIntervalMs`）。 |
+| `useNFTMinter()` | `{ mint(options), status, loading, txHash, error, reset }` — `wallet` / `rpc` / `api` モードで NFT をミント。 |
+
+## `useWallet`
+
+EIP-1193 プロバイダー（`window.ethereum`）を通じてブラウザウォレットに接続し、アクティブなアカウントとチェーン ID を同期します。
+
+```tsx
+import { useWallet } from 'vx3/react';
+
+function Wallet() {
+  const { address, chainId, isConnecting, copied, error, connect, disconnect, copyAddress } =
+    useWallet();
+
+  if (!address) {
+    return (
+      <button onClick={() => connect()} disabled={isConnecting}>
+        {isConnecting ? '接続中...' : 'ウォレットを接続'}
+      </button>
+    );
+  }
+  return (
+    <div>
+      <span>{address}（チェーン {chainId}）</span>
+      <button onClick={copyAddress}>{copied ? 'コピーしました' : 'コピー'}</button>
+      <button onClick={disconnect}>切断</button>
+      {error && <p>{error}</p>}
+    </div>
+  );
+}
+```
+
+| 戻り値 | 型 | 説明 |
+| --- | --- | --- |
+| `address` | `string \| null` | アクティブなアカウントアドレス。未接続時は `null`。 |
+| `chainId` | `string \| null` | 現在のチェーン ID（16 進文字列、例: `'0x1'`）。 |
+| `isConnecting` | `boolean` | `eth_requestAccounts` の実行中は `true`。 |
+| `copied` | `boolean` | `copyAddress()` 実行後 2 秒間 `true`。 |
+| `error` | `string \| null` | 直近のエラーメッセージ。 |
+| `connect()` | `Promise<{ address: string \| null; chainId: string }>` | ウォレットに接続を要求し、`{ address, chainId }` で解決されます。 |
+| `disconnect()` | `void` | ローカルのウォレット状態をクリアします。 |
+| `copyAddress()` | `void` | `address` をクリップボードにコピーします。 |
+
+このフックはマウント時に `eth_accounts` を確認し、`window.ethereum` の `accountsChanged` および `chainChanged` イベントに追従します。
+
+## 関連項目
+
+- [フロントエンドコンポーネント (React)](/ja/components/react) — 完成版 UI コンポーネント (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`)。
+- [フロントエンドコンポーネント (Vue 3)](/ja/components/vue) — Vue 3 向けコンポーネント。
+- [API の概要](/ja/api)
+- [支払い](/ja/api/payments) — サーバー側の `sendPayment()` 呼び出し。

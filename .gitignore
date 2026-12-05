@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Dependencies
 /node_modules
 
@@ -13,10 +14,25 @@
 .env.development.local
 .env.test.local
 .env.production.local
+=======
+node_modules/
+dist/
+.astro/
+.wrangler/
+.nimbus/
+
+.env
+.env.local
+.env.*.local
+.env.production
+.dev.vars
+.dev.vars.*
+>>>>>>> features-preview
 
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+<<<<<<< HEAD
 
 # Wrangler
 .wrangler
@@ -28,3 +44,15 @@ wrangler.toml
 # lock files
 bun.lock
 yarn.lock
+=======
+pnpm-debug.log*
+
+## for many ide / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+## for antigravity
+skills/system/run-workflow
+>>>>>>> features-preview

@@ -1,0 +1,90 @@
+---
+title: Crypto Regulations in Japan
+description: Comprehensive guide to Japanese crypto regulations, including the Payment Services Act, FIEA, stablecoin laws, and the Travel Rule.
+sidebar:
+  order: 2
+---
+
+# Crypto Regulations in Japan
+
+Japan was one of the earliest countries in the world to introduce a comprehensive, statutory legal framework for crypto assets, beginning with the 2017 amendments to the Payment Services Act (PSA). Through subsequent revisions to the PSA and the Financial Instruments and Exchange Act (FIEA) in 2020, and the landmark stablecoin regime implemented in June 2023, Japan has established a clear, user-protective regulatory environment.
+
+---
+
+## 1. The Payment Services Act (PSA)
+
+Under Japanese law, crypto assets (formerly termed "virtual currencies") are explicitly defined under **Article 2, Paragraph 14 of the Payment Services Act** (renumbered from Paragraph 5 when the definition of Electronic Payment Instruments was added as Paragraph 5 by the June 2023 amendment).
+
+### Definition of Crypto Assets
+The PSA categorizes crypto assets as property value that:
+1. **Type 1 Crypto Assets**: Can be used by unspecified persons to purchase goods/services, can be bought from and sold to unspecified persons, and can be transferred via an electronic data processing system (e.g., BTC, ETH).
+2. **Type 2 Crypto Assets**: Can be mutually exchanged with Type 1 crypto assets with unspecified persons (e.g., altcoins).
+3. **Exclusions**: Japanese Yen and foreign legal tender, as well as currency-denominated assets (such as electronic money), are excluded. Fiat-pegged stablecoins are governed separately as "Electronic Payment Instruments."
+
+### Crypto Asset Exchange Service Providers (CAESP / VASP)
+Entities providing crypto exchange services, custodial wallet management, or order brokerage in Japan must be **registered as a CAESP with the Prime Minister (via the Financial Services Agency / FSA)**. Under the FATF framework, these are **VASPs** (Virtual Asset Service Providers).
+
+Key regulatory obligations:
+- **Financial Basis**: Minimum capital of 10 million JPY and positive net assets.
+- **Segregation of User Funds**:
+  - Fiat deposits from customers must be kept in trust accounts with trust banks, segregated from the exchange's operational funds.
+  - User crypto assets must be managed using secure methods disconnected from external networks (**cold wallets**) for at least 95% of total user holdings.
+  - For the small portion (up to 5%) held in online "hot wallets," the operator must hold an equal quantity and type of self-owned crypto assets as a dedicated reserve ("performance guarantee assets").
+- **Asset Whitelisting**: Any new token listed on a Japanese exchange must undergo rigorous technical and compliance vetting by the self-regulatory body (JVCEA) and prior notification to the FSA.
+
+> **Intermediary business (2025 PSA amendment)**  
+> A new registration category, the **"Intermediary Business" (crypto asset / electronic payment instrument intermediary)**, covers businesses that only intermediate trades between users and registered CAESPs or EPI service providers, without holding user funds or assets. Entry requirements are lighter than for full exchange registration, which makes it easier to embed trading flows into game apps and Web3 wallets.
+
+### The 2023 Stablecoin Regime ("Electronic Payment Instruments")
+Effective June 1, 2023, Japan enacted a world-first statutory framework regulating fiat-pegged stablecoins as **"Electronic Payment Instruments" (EPIs, Article 2, Paragraph 5)**:
+
+| Category | Primary Issuers | Reserve & Safeguard Mechanism |
+| :--- | :--- | :--- |
+| **Type 1 EPI (Trust Model)** | Trust Banks / Trust Companies | Backed by bank deposits, short-term government bonds and time deposits held in trust (the 2025 amendment relaxed the permitted reserve assets). No legal cap on transaction amounts. |
+| **Type 2 EPI (Funds Transfer Model)** | Licensed Funds Transfer Service Providers | Backed by security deposits or guarantee contracts. Subject to standard remittance caps (typically 1 million JPY per transaction). |
+| **Type 3 EPI (Bank Deposit Model)** | Licensed Commercial Banks | Digital representations of bank deposits, protected under the deposit insurance framework. |
+
+Businesses that buy, sell, exchange, or custody EPIs must register as **Electronic Payment Instruments Dealing Service Providers**. Businesses that only intermediate, without holding assets, register as intermediaries.
+
+---
+
+## 2. Financial Instruments and Exchange Act (FIEA)
+
+Tokens bearing investment or dividend characteristics are regulated under the **Financial Instruments and Exchange Act (FIEA)**.
+
+### Electronically Recorded Transferable Rights (Security Tokens)
+Tokenized traditional securities (equity shares, debt bonds, real estate trust beneficiary interests) are defined as **Electronically Recorded Transferable Rights** (FIEA Article 2, Paragraph 3; Security Token Offerings / STOs).
+- STOs are subject to prospectus requirements, continuous disclosure rules, and must be brokered by licensed Type I Financial Instruments Business Operators (securities brokers).
+
+### Derivatives & Leverage Restrictions
+Margin and futures trading of crypto assets fall under Type I Financial Instruments Business. For retail consumers, leverage is legally capped at a maximum of **2x**, backed by strict margin calculation rules.
+
+---
+
+## 3. AML/CFT & The Travel Rule
+
+Under the **Act on Prevention of Transfer of Criminal Proceeds**, Japanese crypto exchanges are subject to stringent Anti-Money Laundering (AML) and Counter-Terrorist Financing (CFT) duties:
+
+- **Strict Identity Verification (eKYC)**: Rigorous photographic and official identity document verification prior to account activation.
+- **The Travel Rule**: Enforced since June 2023. Whenever a CAESP sends crypto assets to another exchange (domestic or international), it must electronically transmit originator and beneficiary information (full legal names, blockchain addresses, transaction IDs) via messaging protocols such as TRUST or Sygna.
+
+---
+
+## 4. Corporate Taxation & Self-Regulatory Bodies
+
+- **Individuals**: Under current rules, gains from selling or using crypto assets are generally classified as miscellaneous income and taxed progressively on a combined basis (up to roughly 55%). The FSA and the ruling parties' tax commission are discussing repositioning crypto assets under the FIEA and introducing a separate 20% flat tax.
+- **Corporate Token Holding**: Following tax reform in 2023 and 2024, unrealized gains on self-issued tokens and certain third-party tokens subject to long-term lockup restrictions are exempt from mark-to-market year-end taxation.
+- **Self-Regulatory Organizations**:
+  - **JVCEA (Japan Virtual and Crypto Assets Exchange Association)**: Certified self-regulatory body establishing operational rules and token screening criteria.
+  - **JBA (Japan Blockchain Association)**: Industry association fostering policy discussions and developer ecosystems.
+
+---
+
+## Official Resources
+
+Please check the official websites of each country for detailed information.
+
+- [Crypto Regulations Guide (Overview)](/legal) — Overview and jurisdictional comparison
+- [Financial Services Agency of Japan (FSA)](https://www.fsa.go.jp/en/)
+- [Japan Virtual and Crypto Assets Exchange Association (JVCEA)](https://jvcea.or.jp/)
+- [Japan Blockchain Association (JBA)](https://jba-web.jp/)

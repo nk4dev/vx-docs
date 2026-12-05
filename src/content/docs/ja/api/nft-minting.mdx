@@ -1,0 +1,55 @@
+---
+title: NFT のミント
+description: vx.mintNFT() でプログラムから NFT をミントします。
+---
+
+# プログラムから NFT をミントする
+
+```ts
+import vx from 'vx3';
+
+const { txHash, receipt } = await vx.mintNFT({
+  rpcUrl: 'http://127.0.0.1:8545',
+  privateKey: process.env.PRIVATE_KEY!,
+  contractAddress: '0xContractAddress',
+  to: '0xRecipientAddress',
+  tokenURI: 'ipfs://...',
+});
+```
+
+## オプション
+
+| オプション | 型 | 説明 |
+| --- | --- | --- |
+| `rpcUrl` | `string` | `signer` を渡さない場合は**必須**。RPC エンドポイント。 |
+| `privateKey` | `string` | `signer` を渡さない場合は**必須**。署名者の 16 進数の秘密鍵。 |
+| `signer` | `Signer` | 任意。`rpcUrl` + `privateKey` の代わりに渡せるプロバイダ接続済みの ethers `Signer`。 |
+| `contractAddress` | `string` | **必須。** NFT コントラクト。 |
+| `to` | `string` | 受取人。デフォルトは署名者のアドレス。 |
+| `tokenId` | `number \| bigint` | `mint(address,uint256)` 形式のコントラクト向け。 |
+| `tokenURI` | `string` | `safeMint(address,string)` 形式のコントラクト向け。 |
+| `functionName` | `string` | 任意の関数を呼び出します。`to`、続いて `tokenId` / `tokenURI`（指定した場合）が引数になります。 |
+| `abi` | `string[]` | デフォルトの ERC-721 シグネチャを上書きする、人間が読める形式（human-readable）の ABI フラグメント。 |
+| `gasLimit` | `number` | 任意。 |
+| `maxFeePerGas`, `maxPriorityFeePerGas` | `string` | 任意。gwei 単位（`'1.5'` などの小数文字列にも対応）。 |
+
+## 呼び出される関数
+
+`functionName` を指定しない場合、渡したオプションに応じて呼び出す関数が決まります。
+
+- `tokenURI` のみ → `safeMint(address,string)`
+- `tokenId` のみ → `mint(address,uint256)`
+- 両方 → 例外をスローします。デフォルトの ABI には `(address,uint256,string)` のオーバーロードがありません。どちらか一方だけを指定するか、`functionName` とカスタムの `abi` を使用してください。
+- どちらもなし → 例外をスローします。
+
+Promise は 1 回の承認（コンファメーション）の後、`{ txHash, receipt, to, tokenId }` で解決されます（`tokenId` は ERC-721 の `Transfer` イベントログが発行された場合に自動抽出されます）。トランザクションが revert した場合は `Mint failed: <reason>` で reject されます。
+
+## コントラクトの確認
+
+`mintNFT()` は何かを送信する前に、対象のネットワーク上で `contractAddress` にコントラクトのコードが存在することを確認し、存在しない場合は `No contract found at <address> on <rpcUrl>` で reject します。コードのないアドレスへのトランザクションは、何もミントしないまま成功してしまうためです。
+
+## 関連項目
+
+- [API の概要](/ja/api)
+- [テスト中の機能](/ja/preview) — `quickMint()` と `deployNFT()`。テスト中で、まだリリースされていません。
+- [`vx3 ipfs`](/ja/commands/ipfs) — `ipfs://` URI が指すメタデータを取得します。

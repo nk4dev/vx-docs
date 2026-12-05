@@ -23,6 +23,7 @@ vx3 compile contracts/Token.sol \
 | `--evm <version>` | compiler default | Target EVM version (e.g. `cancun`). |
 | `--base <dir>` | current directory | Base path for import resolution. |
 | `--metadata` | off | Emit Solidity metadata. |
+<<<<<<< HEAD
 | `--remap k=v` | — | Add an import remapping (repeatable). |
 
 Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and are deploy-ready. Warnings are printed to stderr; the command exits with code `1` if any compile error is reported.
@@ -30,3 +31,60 @@ Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and a
 ## See also
 
 - [Commands overview](/docs/commands)
+=======
+| `--remap k=v` | — | Add an import remapping (`--remap k=v` or `--remap=k=v`, repeatable). |
+
+Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and are deploy-ready. Warnings are printed to stderr; the command exits with code `1` if any compile error is reported. If there are compilation errors, no artifacts are written.
+
+## Artifact Format
+
+Each compiled contract is emitted as `<ContractName>.json`:
+
+```json
+{
+  "contractName": "Token",
+  "sourcePath": "contracts/Token.sol",
+  "abi": [...],
+  "bytecode": "0x6080...",
+  "deployedBytecode": "0x6080...",
+  "compiler": {
+    "name": "vxc",
+    "backend": "0.8.38",
+    "pragma": "^0.8.20"
+  },
+  "metadata": "{...}"
+}
+```
+
+A `vxc.manifest.json` is also emitted listing all resolved source virtual paths and generated contracts:
+
+```json
+{
+  "compiler": "vxc",
+  "generatedAt": "2026-11-05T...",
+  "sources": ["contracts/Token.sol"],
+  "contracts": [{ "name": "Token", "source": "contracts/Token.sol" }]
+}
+```
+
+## Programmatic API
+
+The compiler is also available programmatically via `@vx3/solc-compiler` or `@vx3/vxc`:
+
+```ts
+import { VXCompiler } from '@vx3/solc-compiler';
+
+const compiler = new VXCompiler();
+const { artifacts, errors, sources } = compiler.compile({
+  entry: 'contracts/Token.sol',
+  outDir: 'build',
+  optimizer: { enabled: true, runs: 1000 },
+  evmVersion: 'cancun',
+  remappings: { '@openzeppelin/': 'node_modules/@openzeppelin/' },
+});
+```
+
+## See also
+
+- [Commands overview](/commands)
+>>>>>>> features-preview

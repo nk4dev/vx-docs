@@ -1,0 +1,82 @@
+---
+title: Frontend Components
+description: Production-ready Web3 components for React and Vue 3 powered by vx3 — importable from SDK or copy-pasteable.
+sidebar:
+  order: 1
+  label: Overview
+  group:
+    label: Frontend Components
+---
+
+# Frontend Web3 Components
+
+`vx3` provides production-ready, customizable Web3 UI components for modern frontend frameworks. You can use them in two convenient ways:
+
+1. **Direct SDK Import (`vx3/react` & `vx3/vue`)**: Import pre-built components and hooks directly from the package with zero additional UI setup.
+2. **Standalone Copy-Paste**: Copy the self-contained TypeScript / Tailwind CSS code into your components directory for complete design freedom.
+
+Choose your framework below to view import guides, props, and copy-pasteable source code:
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6">
+  <a href="/components/react" class="block p-5 rounded-lg border border-border bg-card hover:border-cyan-500/50 hover:bg-accent/40 transition-all no-underline group">
+    <div class="flex items-center gap-2 mb-2 font-semibold text-lg text-foreground group-hover:text-cyan-500 transition-colors">
+      <span>React (TSX)</span>
+      <span class="text-xs px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-500 font-mono">React 18+</span>
+    </div>
+    <p class="text-sm text-muted-foreground m-0">
+      Import directly from <code>vx3/react</code> or copy self-contained TSX components with hooks and Tailwind styling.
+    </p>
+  </a>
+  <a href="/components/vue" class="block p-5 rounded-lg border border-border bg-card hover:border-emerald-500/50 hover:bg-accent/40 transition-all no-underline group">
+    <div class="flex items-center gap-2 mb-2 font-semibold text-lg text-foreground group-hover:text-emerald-500 transition-colors">
+      <span>Vue 3 (SFC)</span>
+      <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-500 font-mono">Vue 3.3+</span>
+    </div>
+    <p class="text-sm text-muted-foreground m-0">
+      Import directly from <code>vx3/vue</code> or copy Single File Components with Composition API and reactive state.
+    </p>
+  </a>
+</div>
+
+---
+
+## Included Components
+
+| Component | Description | Frameworks |
+| --- | --- | --- |
+| **Connect Wallet** (`ConnectWallet`) | Handles wallet detection, connection requests, account changes, network switching, and address copying. | [React](/components/react#1-connect-wallet-button-connectwallet) · [Vue 3](/components/vue#1-connect-wallet-button-connectwallet) |
+| **Instant Payment** (`SendPayment`) | Recipient address, amount input in ETH/USD, balance checking, gas estimation, and transaction submission. | [React](/components/react#2-instant-payment-card-sendpayment) · [Vue 3](/components/vue#2-instant-payment-card-sendpayment) |
+| **Gas Tracker** (`GasTracker`) | Polls current base and priority fees from RPC, indicates network congestion level (low/medium/high). | [React](/components/react#3-real-time-gas-tracker-widget-gastracker) · [Vue 3](/components/vue#3-real-time-gas-tracker-widget-gastracker) |
+| **NFT Minter** (`NFTMinter`) | Token ID, recipient, price, mint quantity stepper, total calculation, and mint transaction execution. | [React](/components/react#4-nft-minting-widget-nftminter) · [Vue 3](/components/vue#4-nft-minting-widget-nftminter) |
+
+---
+
+## Two Usage Approaches
+
+### 1. Import from SDK (Recommended for Fast Prototyping)
+
+Both `@vx3/react` (via `vx3/react`) and `@vx3/vue` (via `vx3/vue`) are bundled into the core package.
+
+```tsx
+// React
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/react';
+```
+
+```vue
+<!-- Vue 3 -->
+<script setup lang="ts">
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/vue';
+</script>
+```
+
+### 2. Copy-Paste Standalone (Recommended for Custom Branding)
+
+Every component is also provided as standalone source code using Tailwind CSS classes. Copy the code into your `components/` directory and modify styling, animations, or logic to match your brand design system.
+
+---
+
+## Related Resources
+
+- [React Hooks & Payment Reference](/api/react-components) — Detailed reference for `useWallet`, `usePayment`, and `<Payment />`.
+- [Project Scaffolding (`vx3 setup`)](/commands/setup) — Automatically configure React in an existing project.
+- [Template Generator (`vx3 generate`)](/commands/generate) — Generate React and Vue boilerplate templates.

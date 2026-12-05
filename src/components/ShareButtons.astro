@@ -1,0 +1,230 @@
+---
+/**
+ * ShareButtons — responsive social share controls for doc pages and landing pages.
+ * Supports X (Twitter), clipboard link copying, and native Web Share API.
+ */
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import { cn } from "@/lib/cn";
+
+interface Props {
+  title?: string;
+  url?: string;
+  locale?: "en" | "ja";
+  variant?: "block" | "compact";
+  class?: string;
+}
+
+const {
+  title = "vx3 — Developer-First Web3 Toolkit",
+  url,
+  locale = "en",
+  variant = "block",
+  class: className,
+} = Astro.props;
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://vx.nknighta.me";
+const pagePath = Astro.url.pathname;
+const shareUrl = url || `${siteUrl}${pagePath}`;
+const shareTitle = title.includes("vx3") ? title : `${title} | vx3`;
+
+const isJa = locale === "ja" || pagePath.includes("/ja");
+
+const t = {
+  en: {
+    sharePrompt: "Share this page",
+    postX: "Post on X",
+    copyLink: "Copy link",
+    copied: "Copied!",
+    nativeShare: "Share",
+  },
+  ja: {
+    sharePrompt: "このページを共有",
+    postX: "X でポスト",
+    copyLink: "リンクをコピー",
+    copied: "コピーしました",
+    nativeShare: "共有",
+  },
+}[isJa ? "ja" : "en"];
+
+const tweetText = `${shareTitle}\n`;
+const xShareHref = `https://x.com/intent/tweet?text=${encodeURIComponent(tweetText)}&url=${encodeURIComponent(shareUrl)}`;
+
+const btnBase =
+  "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-background/80 hover:bg-accent text-xs font-medium text-foreground transition-all duration-150 active:scale-95 no-underline cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-ring";
+---
+
+{variant === "block" ? (
+  <div
+    class={cn(
+      "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-3.5 sm:p-4 rounded-xl border border-border/80 bg-card/50 backdrop-blur-xs",
+      className
+    )}
+    data-share-container
+  >
+    <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-foreground">
+      <div class="flex items-center justify-center w-6 h-6 rounded-md bg-cyan-500/10 text-cyan-500">
+        <Icon name="ph:share-network" class="w-3.5 h-3.5" />
+      </div>
+      <span>{t.sharePrompt}</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      {/* Share on X */}
+      <a
+        href={xShareHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        class={btnBase}
+        aria-label={t.postX}
+      >
+        <Icon name="ph:x-logo" class="w-3.5 h-3.5" />
+        <span>{t.postX}</span>
+      </a>
+
+      {/* Copy link */}
+      <button
+        type="button"
+        data-share-copy-btn
+        data-share-url={shareUrl}
+        data-label-copied={t.copied}
+        data-label-original={t.copyLink}
+        class={btnBase}
+        aria-label={t.copyLink}
+      >
+        <Icon name="ph:link" class="w-3.5 h-3.5 share-copy-icon" />
+        <Icon name="ph:check" class="w-3.5 h-3.5 hidden text-emerald-500 share-check-icon" />
+        <span class="share-copy-label">{t.copyLink}</span>
+      </button>
+
+      {/* Web Share (mobile devices) */}
+      <button
+        type="button"
+        data-web-share-btn
+        data-share-title={shareTitle}
+        data-share-url={shareUrl}
+        class={cn(btnBase, "hidden")}
+        aria-label={t.nativeShare}
+      >
+        <Icon name="ph:share" class="w-3.5 h-3.5" />
+        <span>{t.nativeShare}</span>
+      </button>
+    </div>
+  </div>
+) : (
+  <div
+    class={cn("flex flex-wrap items-center gap-2", className)}
+    data-share-container
+  >
+    {/* Share on X */}
+    <a
+      href={xShareHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      class={btnBase}
+      aria-label={t.postX}
+    >
+      <Icon name="ph:x-logo" class="w-3.5 h-3.5" />
+      <span>{t.postX}</span>
+    </a>
+
+    {/* Copy link */}
+    <button
+      type="button"
+      data-share-copy-btn
+      data-share-url={shareUrl}
+      data-label-copied={t.copied}
+      data-label-original={t.copyLink}
+      class={btnBase}
+      aria-label={t.copyLink}
+    >
+      <Icon name="ph:link" class="w-3.5 h-3.5 share-copy-icon" />
+      <Icon name="ph:check" class="w-3.5 h-3.5 hidden text-emerald-500 share-check-icon" />
+      <span class="share-copy-label">{t.copyLink}</span>
+    </button>
+
+    {/* Web Share */}
+    <button
+      type="button"
+      data-web-share-btn
+      data-share-title={shareTitle}
+      data-share-url={shareUrl}
+      class={cn(btnBase, "hidden")}
+      aria-label={t.nativeShare}
+    >
+      <Icon name="ph:share" class="w-3.5 h-3.5" />
+      <span>{t.nativeShare}</span>
+    </button>
+  </div>
+)}
+
+<script is:inline>
+  (() => {
+    function initShareButtons() {
+      // Reveal native Web Share button if navigator.share exists
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        document.querySelectorAll("[data-web-share-btn]").forEach((btn) => {
+          btn.classList.remove("hidden");
+        });
+      }
+
+      // Handle copy link buttons
+      document.querySelectorAll("[data-share-copy-btn]").forEach((btn) => {
+        if (btn.__shareBound) return;
+        btn.__shareBound = true;
+
+        btn.addEventListener("click", async () => {
+          const url = btn.getAttribute("data-share-url") || window.location.href;
+          const copyIcon = btn.querySelector(".share-copy-icon");
+          const checkIcon = btn.querySelector(".share-check-icon");
+          const label = btn.querySelector(".share-copy-label");
+          const labelCopied = btn.getAttribute("data-label-copied") || "Copied!";
+          const labelOriginal = btn.getAttribute("data-label-original") || "Copy link";
+
+          try {
+            await navigator.clipboard.writeText(url);
+            if (copyIcon) copyIcon.classList.add("hidden");
+            if (checkIcon) checkIcon.classList.remove("hidden");
+            if (label) label.textContent = labelCopied;
+            btn.classList.add("text-emerald-500", "border-emerald-500/50");
+
+            setTimeout(() => {
+              if (copyIcon) copyIcon.classList.remove("hidden");
+              if (checkIcon) checkIcon.classList.add("hidden");
+              if (label) label.textContent = labelOriginal;
+              btn.classList.remove("text-emerald-500", "border-emerald-500/50");
+            }, 2000);
+          } catch (e) {
+            console.error("Failed to copy link:", e);
+          }
+        });
+      });
+
+      // Handle native Web Share buttons
+      document.querySelectorAll("[data-web-share-btn]").forEach((btn) => {
+        if (btn.__shareBound) return;
+        btn.__shareBound = true;
+
+        btn.addEventListener("click", async () => {
+          const title = btn.getAttribute("data-share-title") || document.title;
+          const url = btn.getAttribute("data-share-url") || window.location.href;
+          if (navigator.share) {
+            try {
+              await navigator.share({ title, url });
+            } catch (err) {
+              if (err.name !== "AbortError") {
+                console.error("Web Share failed:", err);
+              }
+            }
+          }
+        });
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initShareButtons);
+    } else {
+      initShareButtons();
+    }
+    document.addEventListener("astro:page-load", initShareButtons);
+  })();
+</script>

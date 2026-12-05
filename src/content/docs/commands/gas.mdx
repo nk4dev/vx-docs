@@ -5,11 +5,16 @@ description: Estimate current gas fees.
 
 # `vx3 gas`
 
+<<<<<<< HEAD
 Fetch current gas fee data from an RPC endpoint: `vx3 gas [--rpc <url>] [--json]`. Without `--rpc`, the first RPC in `vx.config.json` is used.
+=======
+Fetch current gas fee data from an RPC endpoint: `vx3 gas [--rpc <url>] [-p, --path <config>] [--json]`. Without `--rpc`, the first RPC in `vx.config.json` (or the file given with `--path`) is used.
+>>>>>>> features-preview
 
 ```bash
 vx3 gas
 vx3 gas --rpc http://127.0.0.1:8545
+<<<<<<< HEAD
 vx3 gas --json
 ```
 
@@ -19,3 +24,15 @@ Prints `baseFeePerGas`, `maxPriorityFee`, `maxFeePerGas`, and the legacy `gasPri
 
 - [Commands overview](/docs/commands)
 - [SDK basics](/docs/api/sdk-basics) — the equivalent `vx.getGasFees()` call.
+=======
+vx3 gas -p ./configs/vx.config.json
+vx3 gas --json
+```
+
+Prints `baseFeePerGas`, `maxPriorityFee`, `maxFeePerGas`, and the legacy `gasPrice` in gwei (`n/a` when the network doesn't report a value). With `--json`, prints `{ "rpc": "...", ...fees }` using the same shape as [`getGasFees()`](/api/sdk-basics#getgasfees), or `{ "error": "..." }` and exit code `1` on failure.
+
+## See also
+
+- [Commands overview](/commands)
+- [SDK basics](/api/sdk-basics) — the equivalent `vx.getGasFees()` call.
+>>>>>>> features-preview

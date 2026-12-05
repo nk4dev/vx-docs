@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # VX SDK Docs
 
 This website is the documentation site for `vx3`, built with [Vite](https://vitejs.dev/), [React](https://react.dev/), and [Fumadocs](https://fumadocs.dev/).
@@ -51,3 +52,26 @@ bun run deploy
 ```
 
 Builds the site and deploys it to Cloudflare Pages via `wrangler pages deploy`.
+=======
+# VX3 Docs
+
+Site: https://vx.nknighta.me
+
+## Development
+
+Standard runtime & package manager: [Bun](https://bun.sh/)
+
+```bash
+# Install dependencies
+bun install
+
+# Start local dev server
+bun run dev
+
+# Build production static site
+bun run build
+
+# Preview build
+bun run preview
+```
+>>>>>>> features-preview

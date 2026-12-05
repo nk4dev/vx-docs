@@ -1,0 +1,526 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Header from "./Header.astro";
+import ShareButtons from "./ShareButtons.astro";
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import { withBase } from "@cloudflare/nimbus-docs/runtime";
+
+interface Props {
+  locale?: "en" | "ja";
+}
+
+const { locale = "en" } = Astro.props;
+const isJa = locale === "ja";
+
+const t = {
+  en: {
+    metaTitle: "vx3 — Developer-First Web3 Toolkit",
+    metaDesc: "Build, compile, inspect, and ship EVM applications with a unified CLI, in-house Solidity compiler, and real-time dashboard.",
+    versionTag: "vx3 CLI v0.1",
+    headline: "The EVM development toolkit built for speed and clarity",
+    lead: "vx3 brings smart contract compilation, local telemetry, multi-chain ethers v6 helpers, and regulatory guidance into a single, cohesive command-line experience.",
+    gettingStartedCta: "Getting Started",
+    githubCta: "View on GitHub",
+    copyCommand: "bun add -g vx3",
+    copySuccess: "Copied to clipboard",
+    copyLabel: "Copy",
+    quickstartHeading: "Getting Started in 3 Steps",
+    quickstartLead: "From installation to running your local Web3 development cockpit in under two minutes.",
+    step1Title: "1. Install vx3 CLI",
+    step1Desc: "Install globally using your favorite package manager.",
+    step2Title: "2. Scaffold a project",
+    step2Desc: "Interactive wizard generates Vite, React, TypeScript, and Hardhat boilerplate.",
+    step3Title: "3. Launch development cockpit",
+    step3Desc: "Spin up the local API proxy and open real-time telemetry dashboard in your browser.",
+    readFullGuide: "Read complete Getting Started guide",
+    workflowHeading: "Four tools, zero context switching",
+    workflowLead: "Engineered to replace fragmented toolchains with concise, dependable commands.",
+    workflow1Tag: "Scaffold",
+    workflow1Title: "Production project templates",
+    workflow1Desc: "Generate Vite, React, TypeScript, and Hardhat setups with pre-configured RPC wiring and wallet connectors.",
+    workflow2Tag: "Compile",
+    workflow2Title: "Built-in VXC Solidity compiler",
+    workflow2Desc: "Fast Solidity compilation with automated EVM targeting, bytecode optimization, and import remapping. No extra solc setup required.",
+    workflow3Tag: "Inspect",
+    workflow3Title: "Live developer cockpit",
+    workflow3Desc: "Run vx3 dash to stream block height, base and priority gas fees, RPC roundtrip latency, and local transaction history in a clean browser view.",
+    workflow4Tag: "Comply",
+    workflow4Title: "Digital asset legal guidance",
+    workflow4Desc: "Actionable overviews of cryptographic asset compliance and token classification across Japan (PSA/FIEA), the EU (MiCA), and the US.",
+    sdkHeading: "Typed, predictable SDK integration",
+    sdkLead: "Call CLI utilities directly from terminal or import typed TypeScript methods into your dApp backend.",
+    ctaHeading: "Start building with vx3 today",
+    ctaLead: "Get up and running in under a minute with Bun.",
+    footerText: "Developer-first Web3 toolkit",
+  },
+  ja: {
+    metaTitle: "vx3 — 開発者のための次世代 Web3 ツールキット",
+    metaDesc: "EVM アプリケーションの開発・コンパイル・監視・リリースをひとつに。内蔵 Solidity コンパイラ VXC とリアルタイム開発ダッシュボードを同梱。",
+    versionTag: "vx3 CLI v0.1",
+    headline: "EVM 開発に必要なすべてを、ひとつのツールキットに",
+    lead: "vx3 はスマートコントラクトのコンパイルからローカル開発コックピット、マルチチェーン送金、暗号資産の法規制ガイドまでを統合した開発者向けツールセットです。",
+    gettingStartedCta: "はじめかた",
+    githubCta: "GitHub を見る",
+    copyCommand: "bun add -g vx3",
+    copySuccess: "コピーしました",
+    copyLabel: "コピー",
+    quickstartHeading: "3 ステップで始めるクイックスタート",
+    quickstartLead: "インストールからローカル開発コックピットの起動まで、2 分で完了します。",
+    step1Title: "1. CLI のインストール",
+    step1Desc: "お使いのパッケージマネージャー（Bun 推奨）でグローバルにインストールします。",
+    step2Title: "2. プロジェクトの作成",
+    step2Desc: "対話型ウィザードで Vite + React / TypeScript + Hardhat 構成を一括生成。",
+    step3Title: "3. 開発コックピットの起動",
+    step3Desc: "ローカルプロキシサーバーを立ち上げ、ブラウザでリアルタイムダッシュボードを開きます。",
+    readFullGuide: "スタートガイドをすべて見る",
+    workflowHeading: "開発の各工程を、ひとつのツールで完結",
+    workflowLead: "断片化されたツールチェーンを整理し、直感的で確実なコマンド体系を提供します。",
+    workflow1Tag: "雛形生成",
+    workflow1Title: "即座に動くプロジェクト構成",
+    workflow1Desc: "Vite + React / TypeScript または Hardhat 構成をワンコマンドで生成。RPC 接続やウォレット設定も最初から組み込まれています。",
+    workflow2Tag: "コンパイル",
+    workflow2Title: "自社製 Solidity コンパイラ VXC",
+    workflow2Desc: "外部ツールへの依存なしで高速にコンパイル。EVM バージョン指定（Cancun 対応）、最適化ステップ、インポートパス解決を標準装備。",
+    workflow3Tag: "監視・検証",
+    workflow3Title: "リアルタイム開発コックピット",
+    workflow3Desc: "`vx3 dash` で最新ブロック高、基本ガス代・優先ガス代、RPC レイテンシ、SSE イベントを可視化するローカルダッシュボードを起動。",
+    workflow4Tag: "法規制対応",
+    workflow4Title: "暗号資産コンプライアンス",
+    workflow4Desc: "日本（資金決済法・金商法）、EU（MiCA・資金移動規制）、米国（SEC・CFTC）の最新法制を網羅した実装ガイドを同梱。",
+    sdkHeading: "型安全な TypeScript SDK",
+    sdkLead: "ターミナルからの対話実行だけでなく、フロントエンドやサーバーサイドへ直接インポートして利用できます。",
+    ctaHeading: "vx3 で Web3 アプリケーションの開発を始めましょう",
+    ctaLead: "Bun 経由で即座にインストールして利用を開始できます。",
+    footerText: "開発者のための Web3 ツールキット",
+  },
+}[locale];
+
+const introHref = withBase(isJa ? "/ja/intro" : "/intro", import.meta.env.BASE_URL);
+const gettingStartedHref = withBase(isJa ? "/ja/getting-started" : "/getting-started", import.meta.env.BASE_URL);
+const componentsHref = withBase(isJa ? "/ja/components" : "/components", import.meta.env.BASE_URL);
+const skillsHref = withBase(isJa ? "/ja/skills" : "/skills", import.meta.env.BASE_URL);
+const whyHref = withBase(isJa ? "/ja/why-vx3" : "/why-vx3", import.meta.env.BASE_URL);
+const commandsHref = withBase(isJa ? "/ja/commands" : "/commands", import.meta.env.BASE_URL);
+const apiHref = withBase(isJa ? "/ja/api" : "/api", import.meta.env.BASE_URL);
+const legalHref = withBase(isJa ? "/ja/legal" : "/legal", import.meta.env.BASE_URL);
+const sitemapHref = withBase(isJa ? "/ja/sitemap" : "/sitemap", import.meta.env.BASE_URL);
+const githubHref = "https://github.com/nk4dev/vx";
+const developerHref = "https://nknighta.me/?utm_source=vx3_docs&utm_medium=footer&utm_campaign=vx3";
+
+const workflowItems = [
+  {
+    tag: t.workflow1Tag,
+    title: t.workflow1Title,
+    desc: t.workflow1Desc,
+    cmd: "vx3 create my-app",
+    href: withBase(isJa ? "/ja/commands/project" : "/commands/project", import.meta.env.BASE_URL),
+  },
+  {
+    tag: t.workflow2Tag,
+    title: t.workflow2Title,
+    desc: t.workflow2Desc,
+    cmd: "vx3 compile Vault.sol",
+    href: withBase(isJa ? "/ja/commands/compile" : "/commands/compile", import.meta.env.BASE_URL),
+  },
+  {
+    tag: t.workflow3Tag,
+    title: t.workflow3Title,
+    desc: t.workflow3Desc,
+    cmd: "vx3 dash --open",
+    href: withBase(isJa ? "/ja/commands/dashboard" : "/commands/dashboard", import.meta.env.BASE_URL),
+  },
+  {
+    tag: t.workflow4Tag,
+    title: t.workflow4Title,
+    desc: t.workflow4Desc,
+    cmd: "vx3 legal --region jp",
+    href: legalHref,
+  },
+];
+---
+
+<BaseLayout
+  title={t.metaTitle}
+  description={t.metaDesc}
+  socialImage="/og.png"
+  socialImageSize={{ width: 1200, height: 630 }}
+>
+  <Header
+    showSidebar={false}
+    sections={[
+      { label: isJa ? "ドキュメント" : "Docs", href: introHref, isActive: false },
+      { label: "API", href: apiHref, isActive: false },
+    ]}
+  />
+
+  <main class="w-full">
+    {/* Hero Section */}
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-16 pb-10 sm:pb-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-12 items-center">
+        <div class="lg:col-span-7">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-border bg-muted/60 text-xs font-mono text-muted-foreground mb-3 sm:mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-500"></span>
+            <span>{t.versionTag}</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-foreground leading-[1.25] sm:leading-[1.2]">
+            {t.headline}
+          </h1>
+
+          <p class="mt-3 sm:mt-4 text-sm sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+            {t.lead}
+          </p>
+
+          {/* Primary Action Buttons */}
+          <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+            <a
+              href={gettingStartedHref}
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md font-medium text-sm text-primary-foreground bg-primary hover:opacity-90 transition-opacity no-underline w-full sm:w-auto"
+            >
+              <span>{t.gettingStartedCta}</span>
+              <Icon name="ph:arrow-right" class="w-4 h-4" />
+            </a>
+
+            <a
+              href={githubHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md font-medium text-sm border border-border bg-card hover:bg-accent text-foreground transition-colors no-underline w-full sm:w-auto"
+            >
+              <Icon name="ph:github-logo" class="w-4 h-4 text-muted-foreground" />
+              <span>{t.githubCta}</span>
+            </a>
+          </div>
+
+          {/* Quick Install Bar */}
+          <div class="mt-4 sm:mt-6 w-full max-w-md">
+            <div class="flex items-center justify-between px-3 py-2 rounded-md border border-border bg-card">
+              <div class="flex items-center gap-2 font-mono text-xs sm:text-sm text-foreground overflow-x-auto [scrollbar-width:none]">
+                <span class="text-cyan-500 select-none">$</span>
+                <span class="whitespace-nowrap">{t.copyCommand}</span>
+              </div>
+              <button
+                type="button"
+                data-copy-cmd={t.copyCommand}
+                class="shrink-0 flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded hover:bg-accent ml-2"
+                aria-label="Copy install command"
+              >
+                <Icon name="ph:copy" class="w-3.5 h-3.5" />
+                <span class="copy-label">{t.copyLabel}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Hero Preview Window */}
+        <div class="lg:col-span-5 mt-4 lg:mt-0">
+          <div class="rounded-lg border border-border bg-slate-950 text-slate-200 overflow-hidden shadow-sm">
+            <div class="flex items-center justify-between px-3.5 py-2 border-b border-slate-800 bg-slate-900/90 font-mono text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span>
+                <span class="ml-2 text-slate-400 text-[11px]">vx3-cockpit</span>
+              </div>
+              <span class="text-[11px] text-cyan-400">ready</span>
+            </div>
+
+            <div class="p-3.5 sm:p-4 font-mono text-xs text-slate-300 space-y-2 leading-relaxed">
+              <div class="flex items-center justify-between pb-2 border-b border-slate-800/80 text-[11px] text-slate-400">
+                <span>EVM Cancun</span>
+                <span class="text-emerald-400">RPC 18ms</span>
+              </div>
+
+              <div>
+                <span class="text-slate-500">$ </span>
+                <span class="text-cyan-300">vx3 compile</span> contracts/Vault.sol
+                <div class="text-slate-400 pl-3 text-[11px]">VXC v0.8.26 • 248 opcodes optimized</div>
+              </div>
+
+              <div>
+                <span class="text-slate-500">$ </span>
+                <span class="text-cyan-300">vx3 dash</span>
+                <div class="text-emerald-400 pl-3 text-[11px]">Live dashboard: localhost:8545/dash</div>
+              </div>
+
+              <div class="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                <span class="text-slate-400">Gas Base / Priority:</span>
+                <span class="font-semibold text-slate-200">12.4 / 1.5 Gwei</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Dedicated Getting Started Section */}
+    <section class="border-t border-border bg-card/60 py-12 sm:py-20">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="max-w-2xl mb-10">
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded text-xs font-mono text-cyan-500 border border-cyan-500/30 bg-cyan-500/10 mb-3">
+            <span>GETTING STARTED</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            {t.quickstartHeading}
+          </h2>
+          <p class="mt-2 text-sm sm:text-base text-muted-foreground leading-relaxed">
+            {t.quickstartLead}
+          </p>
+        </div>
+
+        {/* 3 Steps Cards */}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Step 1 */}
+          <div class="p-5 rounded-lg border border-border bg-background flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-7 h-7 rounded-full bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-mono font-bold text-xs">1</span>
+                <span class="text-[11px] font-mono text-muted-foreground">package</span>
+              </div>
+              <h3 class="text-base font-semibold text-foreground">{t.step1Title}</h3>
+              <p class="mt-1 text-xs text-muted-foreground leading-relaxed">{t.step1Desc}</p>
+            </div>
+            <div class="mt-4 p-2.5 rounded bg-slate-950 font-mono text-xs text-slate-200 border border-slate-800">
+              <span class="text-cyan-400">$</span> bun add -g vx3
+            </div>
+          </div>
+
+          {/* Step 2 */}
+          <div class="p-5 rounded-lg border border-border bg-background flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-7 h-7 rounded-full bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-mono font-bold text-xs">2</span>
+                <span class="text-[11px] font-mono text-muted-foreground">scaffold</span>
+              </div>
+              <h3 class="text-base font-semibold text-foreground">{t.step2Title}</h3>
+              <p class="mt-1 text-xs text-muted-foreground leading-relaxed">{t.step2Desc}</p>
+            </div>
+            <div class="mt-4 p-2.5 rounded bg-slate-950 font-mono text-xs text-slate-200 border border-slate-800">
+              <span class="text-cyan-400">$</span> vx3 create my-app
+            </div>
+          </div>
+
+          {/* Step 3 */}
+          <div class="p-5 rounded-lg border border-border bg-background flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-7 h-7 rounded-full bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-mono font-bold text-xs">3</span>
+                <span class="text-[11px] font-mono text-muted-foreground">telemetry</span>
+              </div>
+              <h3 class="text-base font-semibold text-foreground">{t.step3Title}</h3>
+              <p class="mt-1 text-xs text-muted-foreground leading-relaxed">{t.step3Desc}</p>
+            </div>
+            <div class="mt-4 p-2.5 rounded bg-slate-950 font-mono text-xs text-slate-200 border border-slate-800">
+              <span class="text-cyan-400">$</span> vx3 dash --open
+            </div>
+          </div>
+        </div>
+
+        {/* Link to Full Guide */}
+        <div class="mt-8 text-center sm:text-left">
+          <a
+            href={gettingStartedHref}
+            class="inline-flex items-center gap-2 text-sm font-semibold text-cyan-500 hover:underline no-underline"
+          >
+            <span>{t.readFullGuide}</span>
+            <Icon name="ph:arrow-right" class="w-4 h-4" />
+          </a>
+        </div>
+      </div>
+    </section>
+
+    {/* Section: Four Core Capabilities */}
+    <section class="border-t border-border bg-muted/20 py-12 sm:py-20">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="max-w-2xl mb-10">
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            {t.workflowHeading}
+          </h2>
+          <p class="mt-2 text-sm sm:text-base text-muted-foreground leading-relaxed">
+            {t.workflowLead}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          {workflowItems.map((item) => (
+            <a
+              href={item.href}
+              class="group block p-5 sm:p-6 rounded-lg border border-border bg-card hover:border-cyan-500/40 transition-colors no-underline"
+            >
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mono text-xs px-2 py-0.5 rounded bg-muted text-foreground border border-border">
+                  {item.tag}
+                </span>
+                <span class="font-mono text-xs text-muted-foreground group-hover:text-cyan-500 transition-colors">
+                  {item.cmd}
+                </span>
+              </div>
+              <h3 class="text-base font-semibold text-foreground group-hover:text-cyan-500 transition-colors">
+                {item.title}
+              </h3>
+              <p class="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                {item.desc}
+              </p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    {/* Section: Concrete TypeScript Code Demonstration */}
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-5">
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            {t.sdkHeading}
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
+            {t.sdkLead}
+          </p>
+          <div class="mt-6">
+            <a
+              href={apiHref}
+              class="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-500 hover:underline no-underline"
+            >
+              <span>{isJa ? "API ドキュメントを確認" : "Explore SDK API references"}</span>
+              <Icon name="ph:arrow-right" class="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <div class="rounded-lg border border-border bg-slate-950 text-slate-200 overflow-hidden shadow-sm">
+            <div class="flex items-center justify-between px-3.5 py-2 border-b border-slate-800 bg-slate-900/90 font-mono text-xs">
+              <span class="text-slate-300">payment.ts</span>
+              <span class="text-slate-400">TypeScript</span>
+            </div>
+            <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm text-slate-300 overflow-x-auto leading-relaxed"><code><span class="text-violet-400">import</span> &#123; vx &#125; <span class="text-violet-400">from</span> <span class="text-emerald-400">"vx3"</span>;
+
+<span class="text-slate-500">// Fetch current base & priority fee parameters</span>
+<span class="text-violet-400">const</span> fees = <span class="text-violet-400">await</span> vx.<span class="text-sky-300">getGasFees</span>();
+
+<span class="text-slate-500">// Route an optimized transfer</span>
+<span class="text-violet-400">const</span> receipt = <span class="text-violet-400">await</span> vx.payment.<span class="text-sky-300">sendPayment</span>(&#123;
+  to: <span class="text-emerald-400">"0x742d35Cc6634C0532925a3b844Bc454e4438f44e"</span>,
+  amountEth: <span class="text-emerald-400">"0.05"</span>,
+&#125;);</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {/* Section: Bottom CTA */}
+    <section class="border-t border-border py-12 sm:py-16 bg-muted/20 text-center">
+      <div class="max-w-2xl mx-auto px-4">
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          {t.ctaHeading}
+        </h2>
+        <p class="mt-2 text-sm text-muted-foreground leading-relaxed">
+          {t.ctaLead}
+        </p>
+        <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-sm sm:max-w-none mx-auto">
+          <a
+            href={gettingStartedHref}
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-md font-medium text-sm text-primary-foreground bg-primary hover:opacity-90 transition-opacity no-underline w-full sm:w-auto"
+          >
+            {t.gettingStartedCta}
+          </a>
+          <a
+            href={whyHref}
+            class="inline-flex items-center justify-center px-4 py-2.5 rounded-md font-medium text-sm border border-border bg-card hover:bg-accent text-foreground transition-colors no-underline w-full sm:w-auto"
+          >
+            {isJa ? "設計思想を読む" : "Why vx3"}
+          </a>
+        </div>
+
+        <div class="mt-8 pt-6 border-t border-border/50 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <ShareButtons title={t.metaTitle} locale={locale} variant="compact" />
+        </div>
+      </div>
+    </section>
+
+    {/* Footer */}
+    <footer class="border-t border-border py-8 px-4 sm:px-6">
+      <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground text-center sm:text-left">
+        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+          <span class="font-bold text-foreground">vx3</span>
+          <span>•</span>
+          <span>{t.footerText}</span>
+          <span>•</span>
+          <a
+            href={developerHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-muted-foreground hover:text-foreground transition-colors underline underline-offset-2"
+          >
+            developed by nk4dev
+          </a>
+        </div>
+
+        <nav class="flex flex-wrap items-center justify-center gap-x-3.5 sm:gap-x-4 gap-y-2">
+          <a href={gettingStartedHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "はじめかた" : "Getting Started"}
+          </a>
+          <a href={introHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "ドキュメント" : "Docs"}
+          </a>
+          <a href={componentsHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "コンポーネント" : "Components"}
+          </a>
+          <a href={skillsHref} class="hover:text-foreground transition-colors no-underline">
+            Skills
+          </a>
+          <a href={whyHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "特徴" : "Why vx3"}
+          </a>
+          <a href={commandsHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "コマンド" : "Commands"}
+          </a>
+          <a href={apiHref} class="hover:text-foreground transition-colors no-underline">
+            API
+          </a>
+          <a href={legalHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "法規制" : "Regulations"}
+          </a>
+          <a href={sitemapHref} class="hover:text-foreground transition-colors no-underline">
+            {isJa ? "サイトマップ" : "Sitemap"}
+          </a>
+          <a
+            href={withBase("/llms.txt", import.meta.env.BASE_URL)}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-mono text-[11px] px-1.5 py-0.5 rounded border border-border/70 hover:border-foreground/40 hover:text-foreground transition-colors no-underline text-muted-foreground"
+          >
+            <Icon name="ph:robot" class="w-3 h-3 text-cyan-500" />
+            <span>llms.txt</span>
+          </a>
+        </nav>
+      </div>
+    </footer>
+  </main>
+
+  {/* Client-side interactions */}
+  <script is:inline>
+    document.querySelectorAll("[data-copy-cmd]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const cmd = btn.getAttribute("data-copy-cmd");
+        if (!cmd) return;
+        try {
+          await navigator.clipboard.writeText(cmd);
+          const label = btn.querySelector(".copy-label");
+          if (label) {
+            const original = label.textContent;
+            label.textContent = "Copied!";
+            btn.classList.add("text-cyan-500");
+            setTimeout(() => {
+              label.textContent = original;
+              btn.classList.remove("text-cyan-500");
+            }, 1800);
+          }
+        } catch (e) {
+          console.error("Clipboard copy failed:", e);
+        }
+      });
+    });
+  </script>
+</BaseLayout>

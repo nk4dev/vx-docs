@@ -1,0 +1,33 @@
+---
+title: API
+description: Using vx3 programmatically — the SDK, payments, NFT minting, and React components.
+---
+
+# vx3 API Reference
+
+Everything you need to use `vx3` from your own code. For the CLI, see the [Command Reference](/ja/commands).
+
+## インストール
+
+```bash
+bun add vx3
+# または npm install vx3
+```
+
+`react` と `react-dom` は任意の peer dependency です。React コンポーネントやフックを使う場合にだけインストールしてください。それ以外は React なしで動作します。
+
+## トピック
+
+| ページ | 内容 |
+| --- | --- |
+| [SDK の基本](/ja/api/sdk-basics) | `getRpcUrl`、`getBlockNumber`、`getGasFees`、ESM と CommonJS での import、`vx.config.json` の読み込み。 |
+| [支払い](/ja/api/payments) | `vx.payment.sendPayment()`。 |
+| [NFT のミント](/ja/api/nft-minting) | `vx.mintNFT()`。 |
+| [React コンポーネントとフック](/ja/api/react-components) | `<Payment />`、`usePayment`、`usePaymentStatus`、`usePaymentDialog`、`useWallet`。 |
+| [フロントエンドコンポーネント (React & Vue)](/ja/components) | SDK インポート (`vx3/react`, `vx3/vue`) およびコピペに対応した React / Vue 3 向け Web3 コンポーネント集。 |
+
+## 関連項目
+
+- [はじめに](/ja/intro) — vx3 の全体像とアーキテクチャの概要。
+- [はじめかた (Getting Started)](/ja/getting-started) — `vx3` のインストールから実行までのクイックスタート。
+- [コマンドリファレンス](/ja/commands) — `vx3` CLI の全体。
