@@ -1,6 +1,6 @@
 ---
 title: React コンポーネント
-description: vx3 を活用した、React (TSX) 向け Web3 コンポーネント集。vx3/react からの直接インポートまたはコピペ導入に対応。
+description: vx3 を活用した、React (TSX) 向け Web3 コンポーネント・フック集。vx3/react からの直接インポートまたは Tailwind CSS によるカスタム UI に対応。
 sidebar:
   order: 2
   label: React
@@ -8,10 +8,10 @@ sidebar:
 
 # React 向け Web3 コンポーネント集
 
-`vx3` は、**React 18+** 向けに設計された Web3 UI コンポーネントおよびフックを提供します。用途に合わせて2つの方法で利用できます：
+`vx3` は、**React 18+** 向けに設計された Web3 UI コンポーネントおよびヘッドレスフックを提供します。用途に合わせて2つの方法で利用できます：
 
 1. **`vx3/react` から直接インポート**: 追加設定不要で、型定義付きのコンポーネントを即座に導入できます。
-2. **スタンドアロン TSX コードのコピペ**: Tailwind CSS でスタイリングされた自己完結型コードをコピーし、自由自在にデザインを調整できます。
+2. **`vx3/react` のフックでカスタム UI を構築**: `useWallet`、`usePayment`、`useGasTracker`、`useNFTMinter` を使った Tailwind CSS ベースの自己完結コードをコピーして自由にデザインを調整できます。
 
 ## クイックスタート: `vx3/react` からインポート
 
@@ -30,16 +30,26 @@ import {
   GasTracker,
   NFTMinter,
   useWallet,
+  usePayment,
   useGasTracker,
+  useNFTMinter,
 } from 'vx3/react';
 
 export default function App() {
   return (
     <div className="flex flex-col gap-6 p-6">
-      <ConnectWallet onConnect={(addr) => console.log('接続完了:', addr)} />
-      <GasTracker refreshInterval={15000} />
-      <SendPayment defaultAmount="0.05" />
-      <NFTMinter pricePerUnitEth={0.08} />
+      <ConnectWallet onConnect={(addr, chainId) => console.log('接続完了:', addr, chainId)} />
+      <GasTracker pollIntervalMs={15000} />
+      <SendPayment
+        to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+        amount="0.05"
+        mode="wallet"
+      />
+      <NFTMinter
+        title="Genesis Pass"
+        contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+        priceEth="0.05"
+      />
     </div>
   );
 }
@@ -49,7 +59,7 @@ export default function App() {
 
 ## 1. ウォレット接続ボタン (`ConnectWallet`)
 
-アカウント接続の要求、切断、アドレスの省略表示、ネットワーク判定、クリップボードへのアドレスコピーをすべて備えたウォレット接続ボタンです。
+アカウント接続の要求、切断、アドレスの省略表示、クリップボードへのアドレスコピーを備えたウォレット接続ボタンです。
 
 ### SDK からのインポート
 
@@ -66,117 +76,56 @@ import { ConnectWallet } from 'vx3/react';
 | --- | --- | --- | --- |
 | `className` | `string` | `undefined` | ルート要素に適用する CSS クラス。 |
 | `style` | `CSSProperties` | `undefined` | インラインスタイル。 |
-| `onConnect` | `(address: string, chainId: string) => void` | `undefined` | 接続成功時に呼ばれるコールバック。 |
+| `onConnect` | `(address: string, chainId: string \| null) => void` | `undefined` | 接続成功時に呼ばれるコールバック。 |
 | `onDisconnect` | `() => void` | `undefined` | 切断時に呼ばれるコールバック。 |
 
-### スタンドアロンコード（Tailwind CSS）
+### `useWallet` を使ったカスタム UI（Tailwind CSS）
 
-デザインやスタイルを独自に改変したい場合は、以下の自己完結コードを `components/ConnectWallet.tsx` にコピーしてご利用ください：
+デザインやスタイルを独自に調整したい場合は、`useWallet()` を使った以下のコードを `components/ConnectWallet.tsx` にコピーしてご利用ください：
 
 ```tsx
-import React, { useState, useEffect } from "react";
-
-interface WalletState {
-  address: string | null;
-  chainId: string | null;
-  isConnecting: boolean;
-  copied: boolean;
-}
+import React from 'react';
+import { useWallet } from 'vx3/react';
 
 export function ConnectWallet() {
-  const [wallet, setWallet] = useState<WalletState>({
-    address: null,
-    chainId: null,
-    isConnecting: false,
-    copied: false,
-  });
-
-  const getEthereum = () => (typeof window !== "undefined" ? (window as any).ethereum : null);
-
-  const checkConnection = async () => {
-    const eth = getEthereum();
-    if (!eth) return;
-    try {
-      const accounts = await eth.request({ method: "eth_accounts" });
-      const chainId = await eth.request({ method: "eth_chainId" });
-      if (accounts.length > 0) {
-        setWallet((prev) => ({ ...prev, address: accounts[0], chainId }));
-      }
-    } catch (err) {
-      console.error("Failed to check wallet connection:", err);
-    }
-  };
-
-  useEffect(() => {
-    checkConnection();
-    const eth = getEthereum();
-    if (!eth?.on) return;
-
-    const handleAccounts = (accounts: string[]) => {
-      setWallet((prev) => ({ ...prev, address: accounts[0] || null }));
-    };
-    const handleChain = (chainId: string) => {
-      setWallet((prev) => ({ ...prev, chainId }));
-    };
-
-    eth.on("accountsChanged", handleAccounts);
-    eth.on("chainChanged", handleChain);
-    return () => {
-      eth.removeListener("accountsChanged", handleAccounts);
-      eth.removeListener("chainChanged", handleChain);
-    };
-  }, []);
-
-  const connect = async () => {
-    const eth = getEthereum();
-    if (!eth) {
-      alert("No Ethereum wallet found. Please install MetaMask or another Web3 extension.");
-      return;
-    }
-    setWallet((prev) => ({ ...prev, isConnecting: true }));
-    try {
-      const accounts = await eth.request({ method: "eth_requestAccounts" });
-      const chainId = await eth.request({ method: "eth_chainId" });
-      setWallet((prev) => ({ ...prev, address: accounts[0], chainId }));
-    } catch (err) {
-      console.error("User rejected connection:", err);
-    } finally {
-      setWallet((prev) => ({ ...prev, isConnecting: false }));
-    }
-  };
-
-  const copyAddress = () => {
-    if (!wallet.address) return;
-    navigator.clipboard.writeText(wallet.address);
-    setWallet((prev) => ({ ...prev, copied: true }));
-    setTimeout(() => setWallet((prev) => ({ ...prev, copied: false })), 2000);
-  };
+  const { address, chainId, isConnecting, copied, error, connect, disconnect, copyAddress } =
+    useWallet();
 
   const formatAddress = (addr: string) => `${addr.slice(0, 6)}...${addr.slice(-4)}`;
 
   return (
-    <div className="inline-flex items-center gap-2">
-      {!wallet.address ? (
+    <div className="inline-flex flex-col gap-1.5">
+      {!address ? (
         <button
-          onClick={connect}
-          disabled={wallet.isConnecting}
+          type="button"
+          onClick={() => connect()}
+          disabled={isConnecting}
           className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-colors shadow-sm disabled:opacity-50"
         >
-          {wallet.isConnecting ? "Connecting..." : "Connect Wallet"}
+          {isConnecting ? 'Connecting...' : 'Connect Wallet'}
         </button>
       ) : (
-        <div className="flex items-center gap-2 p-1.5 pr-3 rounded-lg border border-slate-800 bg-slate-900/90 text-xs font-mono">
+        <div className="inline-flex items-center gap-2 p-1.5 pr-3 rounded-lg border border-slate-800 bg-slate-900/90 text-xs font-mono">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse ml-1.5" />
-          <span className="text-slate-400">{wallet.chainId === "0x1" ? "Mainnet" : "EVM"}</span>
+          <span className="text-slate-400">{chainId === '0x1' ? 'Mainnet' : chainId || 'EVM'}</span>
           <button
+            type="button"
             onClick={copyAddress}
             className="hover:text-cyan-400 text-slate-200 transition-colors ml-1 font-medium"
             title="Click to copy full address"
           >
-            {wallet.copied ? "Copied!" : formatAddress(wallet.address)}
+            {copied ? 'Copied!' : formatAddress(address)}
+          </button>
+          <button
+            type="button"
+            onClick={disconnect}
+            className="ml-2 px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 transition-colors"
+          >
+            Disconnect
           </button>
         </div>
       )}
+      {error && <p className="text-xs text-rose-400">{error}</p>}
     </div>
   );
 }
@@ -186,7 +135,7 @@ export function ConnectWallet() {
 
 ## 2. 送金・決済カード (`SendPayment`)
 
-受取先アドレスの入力、金額プリセットボタン、トランザクション状態のフィードバック、およびトランザクションハッシュの表示を備えたモダンな送金カードです。
+ブラウザウォレット（`mode="wallet"`）とバックエンド API（`mode="api"`）の両方に対応した送金カードです（`SendPayment` は `Payment` のエイリアスです）。
 
 ### SDK からのインポート
 
@@ -194,8 +143,9 @@ export function ConnectWallet() {
 import { SendPayment } from 'vx3/react';
 
 <SendPayment
-  defaultRecipient="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
-  defaultAmount="0.05"
+  to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+  amount="0.05"
+  mode="wallet"
   onSuccess={(result) => console.log('送金完了 Tx:', result.txHash)}
   onError={(err) => console.error('エラー:', err)}
 />
@@ -203,54 +153,46 @@ import { SendPayment } from 'vx3/react';
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `defaultRecipient` | `string` | `"0x742d35..."` | 送金先アドレスの初期値。 |
-| `defaultAmount` | `string` | `"0.01"` | 初期送金額（ETH）。 |
+| `to` | `string` | *(必須)* | 受取人アドレス。 |
+| `amount` | `string` | *(必須)* | 初期送金額（ETH 10進数文字列）。 |
+| `mode` | `'rpc' \| 'wallet' \| 'api'` | `'wallet'`（`rpcUrl` 指定時は `'rpc'`） | 決済の実行経路。 |
+| `currency` | `string` | `'ETH'` | API に送信する通貨ラベル。 |
+| `apiEndpoint` | `string` | `'/api/pay'` | `mode="api"` 時のエンドポイント。 |
+| `rpcUrl` | `string` | `undefined` | `rpc` モードで直接接続する RPC URL（既定: `http://localhost:8545`）、または `api` モードで転送する URL。 |
 | `className` | `string` | `undefined` | ルート要素の CSS クラス。 |
+| `style` | `CSSProperties` | `undefined` | インラインスタイル。 |
 | `onSuccess` | `(result: PaymentResult) => void` | `undefined` | 決済確定時のコールバック。 |
 | `onError` | `(err: Error) => void` | `undefined` | エラー時のコールバック。 |
 
-### スタンドアロンコード（Tailwind CSS）
+### `usePayment` を使ったカスタム UI（Tailwind CSS）
 
 ```tsx
-import React, { useState } from "react";
-import { vx } from "vx3";
+import React, { useState } from 'react';
+import { usePayment } from 'vx3/react';
 
 interface Props {
   defaultRecipient?: string;
   defaultAmount?: string;
+  mode?: 'rpc' | 'wallet' | 'api';
 }
 
 export function SendPayment({
-  defaultRecipient = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
-  defaultAmount = "0.01",
+  defaultRecipient = '0x742d35Cc6634C0532925a3b844Bc454e4438f44e',
+  defaultAmount = '0.01',
+  mode = 'wallet',
 }: Props) {
   const [to, setTo] = useState(defaultRecipient);
   const [amount, setAmount] = useState(defaultAmount);
-  const [status, setStatus] = useState<"idle" | "pending" | "success" | "error">("idle");
-  const [txHash, setTxHash] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { pay, state } = usePayment();
 
-  const presets = ["0.005", "0.01", "0.05", "0.1"];
+  const presets = ['0.005', '0.01', '0.05', '0.1'];
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!to || !amount) return;
-
-    setStatus("pending");
-    setErrorMsg(null);
-    setTxHash(null);
-
-    try {
-      const receipt = await vx.payment.sendPayment({
-        to,
-        amountEth: amount,
-      });
-      setTxHash(receipt.transactionHash || receipt.hash || "Submitted");
-      setStatus("success");
-    } catch (err: any) {
-      setErrorMsg(err.message || "Payment transaction failed.");
-      setStatus("error");
-    }
+    await pay({ to, amount, mode }).catch(() => {
+      /* エラー状態は state に保持されます */
+    });
   };
 
   return (
@@ -258,7 +200,7 @@ export function SendPayment({
       <div className="flex items-center justify-between pb-4 border-b border-slate-800">
         <h3 className="font-semibold text-base">Send EVM Payment</h3>
         <span className="text-xs font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800">
-          vx3 Engine
+          vx3/react
         </span>
       </div>
 
@@ -278,9 +220,7 @@ export function SendPayment({
         <div>
           <label className="block text-xs font-medium text-slate-400 mb-1">Amount (ETH)</label>
           <input
-            type="number"
-            step="0.0001"
-            min="0.0001"
+            type="text"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             className="w-full px-3 py-2 text-sm font-mono bg-slate-900 border border-slate-800 rounded-md focus:border-cyan-500 focus:outline-none text-slate-200"
@@ -302,10 +242,10 @@ export function SendPayment({
 
         <button
           type="submit"
-          disabled={status === "pending"}
+          disabled={state.status === 'pending'}
           className="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {status === "pending" ? (
+          {state.status === 'pending' ? (
             <>
               <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
               Broadcasting...
@@ -315,21 +255,19 @@ export function SendPayment({
           )}
         </button>
 
-        {status === "success" && (
+        {state.status === 'success' && (
           <div className="p-3 rounded-lg bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs">
             <p className="font-semibold">Transaction Sent!</p>
-            {txHash && (
-              <p className="mt-1 font-mono text-[11px] truncate text-emerald-400">
-                Tx: {txHash}
-              </p>
-            )}
+            <p className="mt-1 font-mono text-[11px] truncate text-emerald-400">
+              Tx: {state.txHash}
+            </p>
           </div>
         )}
 
-        {status === "error" && (
+        {state.status === 'error' && (
           <div className="p-3 rounded-lg bg-rose-950/50 border border-rose-800 text-rose-300 text-xs">
             <p className="font-semibold">Payment Failed</p>
-            <p className="mt-1 text-[11px]">{errorMsg}</p>
+            <p className="mt-1 text-[11px]">{state.error.message}</p>
           </div>
         )}
       </form>
@@ -350,76 +288,47 @@ EIP-1559 の基本ガス代（Base fee）および優先ガス代（Priority fee
 import { GasTracker, useGasTracker } from 'vx3/react';
 
 // すぐに使えるウィジェット
-<GasTracker refreshInterval={10000} />
+<GasTracker pollIntervalMs={10000} />
 
 // またはフックによるカスタム UI
 function CustomGas() {
-  const { gas, loading, refresh } = useGasTracker(10000);
-  return <div>基本手数料: {gas.baseFee} Gwei (混雑度: {gas.congestion})</div>;
+  const { data, loading, error, refresh } = useGasTracker({ pollIntervalMs: 10000 });
+  if (loading && !data) return <div>取得中...</div>;
+  if (error) return <div>エラー: {error}</div>;
+  return (
+    <div>
+      基本手数料: {data?.baseFeeGwei} Gwei (混雑度: {data?.congestion})
+      <button onClick={refresh}>更新</button>
+    </div>
+  );
 }
 ```
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `refreshInterval` | `number` | `12000` | 自動更新の間隔（ミリ秒）。 |
+| `rpcUrl` | `string` | `undefined` | 取得先の RPC URL（省略時は `window.ethereum` または `http://localhost:8545`）。 |
+| `pollIntervalMs` | `number` | `8000` | 自動更新の間隔（ミリ秒）。 |
 | `className` | `string` | `undefined` | ルート要素の CSS クラス。 |
 | `style` | `CSSProperties` | `undefined` | インラインスタイル。 |
+| `onUpdate` | `(data: GasFeeData) => void` | `undefined` | ガス情報更新時のコールバック。 |
 
-### スタンドアロンコード（Tailwind CSS）
+### `useGasTracker` を使ったカスタム UI（Tailwind CSS）
 
 ```tsx
-import React, { useState, useEffect } from "react";
-import { vx } from "vx3";
+import React from 'react';
+import { useGasTracker } from 'vx3/react';
 
-interface GasData {
-  baseFee: string;
-  priorityFee: string;
-  congestion: "Low" | "Normal" | "High";
-  lastUpdated: string;
-}
-
-export function GasTracker() {
-  const [gas, setGas] = useState<GasData | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetchFees = async () => {
-    try {
-      const data = await vx.getGasFees();
-      const baseNum = parseFloat(data.baseFee || "12.0");
-      const congestion = baseNum < 15 ? "Low" : baseNum < 35 ? "Normal" : "High";
-
-      setGas({
-        baseFee: data.baseFee || "12.4",
-        priorityFee: data.priorityFee || "1.5",
-        congestion,
-        lastUpdated: new Date().toLocaleTimeString(),
-      });
-    } catch {
-      setGas({
-        baseFee: "12.4",
-        priorityFee: "1.5",
-        congestion: "Low",
-        lastUpdated: new Date().toLocaleTimeString(),
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchFees();
-    const timer = setInterval(fetchFees, 12000);
-    return () => clearInterval(timer);
-  }, []);
+export function GasTracker({ pollIntervalMs = 12000 }: { pollIntervalMs?: number }) {
+  const { data, loading, error, refresh } = useGasTracker({ pollIntervalMs });
 
   const getBadgeColor = (congestion?: string) => {
     switch (congestion) {
-      case "Low":
-        return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-      case "High":
-        return "bg-rose-500/10 text-rose-400 border-rose-500/20";
+      case 'low':
+        return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+      case 'high':
+        return 'bg-rose-500/10 text-rose-400 border-rose-500/20';
       default:
-        return "bg-amber-500/10 text-amber-400 border-amber-500/20";
+        return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
     }
   };
 
@@ -430,9 +339,9 @@ export function GasTracker() {
           <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
           <span className="font-semibold text-xs text-slate-300">Live Gas Fees</span>
         </div>
-        {gas && (
-          <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${getBadgeColor(gas.congestion)}`}>
-            {gas.congestion}
+        {data && (
+          <span className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded border ${getBadgeColor(data.congestion)}`}>
+            {data.congestion}
           </span>
         )}
       </div>
@@ -441,23 +350,24 @@ export function GasTracker() {
         <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800/60">
           <span className="block text-[11px] text-slate-400">Base Fee</span>
           <span className="font-mono text-sm font-bold text-cyan-400">
-            {loading ? "..." : `${gas?.baseFee} Gwei`}
+            {loading && !data ? '...' : `${data?.baseFeeGwei ?? '--'} Gwei`}
           </span>
         </div>
         <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800/60">
           <span className="block text-[11px] text-slate-400">Priority</span>
           <span className="font-mono text-sm font-bold text-slate-200">
-            {loading ? "..." : `${gas?.priorityFee} Gwei`}
+            {loading && !data ? '...' : `${data?.priorityFeeGwei ?? '--'} Gwei`}
           </span>
         </div>
       </div>
 
       <div className="mt-3 flex items-center justify-between text-[10px] text-slate-500 font-mono">
-        <span>Updated: {gas?.lastUpdated || "--:--:--"}</span>
-        <button onClick={fetchFees} className="hover:text-cyan-400 transition-colors">
+        <span>{data?.blockNumber ? `Block #${data.blockNumber}` : 'Ready'}</span>
+        <button type="button" onClick={refresh} className="hover:text-cyan-400 transition-colors">
           Refresh ↻
         </button>
       </div>
+      {error && <p className="mt-2 text-[11px] text-rose-400">{error}</p>}
     </div>
   );
 }
@@ -467,7 +377,7 @@ export function GasTracker() {
 
 ## 4. NFT ミントカード (`NFTMinter`)
 
-数量増減ボタン、合計金額の自動計算、およびミントトランザクション実行を備えた NFT ミント用カードです。
+数量増減ボタン、合計金額の自動計算、および `useNFTMinter` によるウォレット / API ミント実行を備えた NFT ミント用カードです。
 
 ### SDK からのインポート
 
@@ -476,57 +386,55 @@ import { NFTMinter } from 'vx3/react';
 
 <NFTMinter
   title="Genesis Pass"
-  pricePerUnitEth={0.05}
+  priceEth="0.05"
   contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
-  onSuccess={(txHash) => console.log('ミント成功 Tx:', txHash)}
-  onError={(err) => console.error('エラー:', err)}
+  onMintSuccess={({ txHash, quantity }) => console.log(`ミント成功 (${quantity}件) Tx:`, txHash)}
+  onMintError={(err) => console.error('エラー:', err)}
 />
 ```
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `title` | `string` | `"vx3 Pass"` | カード上部のタイトル。 |
-| `pricePerUnitEth` | `number` | `0.05` | 1体あたりの価格（ETH）。 |
-| `contractAddress` | `string` | `"0x250e76..."` | NFT コントラクトアドレス。 |
-| `onSuccess` | `(txHash: string) => void` | `undefined` | ミント成功時のコールバック。 |
-| `onError` | `(err: Error) => void` | `undefined` | エラー時のコールバック。 |
+| `contractAddress` | `string` | *(必須)* | NFT コントラクトアドレス。 |
+| `priceEth` | `string` | *(必須)* | 1体あたりの価格（ETH 10進数文字列）。 |
+| `title` | `string` | `'🎨 Mint NFT'` | カード上部のタイトル。 |
+| `mode` | `'wallet' \| 'rpc' \| 'api'` | `'wallet'` | ウォレット経由、直接 RPC ノード、または API 経由のミント。 |
+| `apiEndpoint` | `string` | `'/api/nft/mint'` | `mode="api"` 時のエンドポイント。 |
+| `rpcUrl` | `string` | `undefined` | API に転送する RPC URL。 |
+| `maxPerWallet` | `number` | `5` | 1回のトランザクションでの最大ミント数。 |
+| `tokenId` | `string \| number` | `undefined` | `api` モード時に渡す tokenId。 |
+| `tokenURI` | `string` | `undefined` | `api` モード時に渡す tokenURI。 |
+| `data` | `string` | `'0x1249c58b'` | `wallet` モード時に送信する calldata。 |
+| `className` | `string` | `undefined` | ルート要素の CSS クラス。 |
+| `style` | `CSSProperties` | `undefined` | インラインスタイル。 |
+| `onMintSuccess` | `(result: { txHash: string; quantity: number }) => void` | `undefined` | ミント成功時のコールバック。 |
+| `onMintError` | `(err: Error) => void` | `undefined` | エラー時のコールバック。 |
 
-### スタンドアロンコード（Tailwind CSS）
+### `useNFTMinter` を使ったカスタム UI（Tailwind CSS）
 
 ```tsx
-import React, { useState } from "react";
-import { vx } from "vx3";
+import React, { useState } from 'react';
+import { useNFTMinter, useWallet } from 'vx3/react';
 
 interface Props {
-  pricePerUnitEth?: number;
+  priceEth?: string;
   contractAddress?: string;
 }
 
 export function NFTMinter({
-  pricePerUnitEth = 0.05,
-  contractAddress = "0x250e76987d838a75310c34bf422ea9f1ac4cc906",
+  priceEth = '0.05',
+  contractAddress = '0x250e76987d838a75310c34bf422ea9f1ac4cc906',
 }: Props) {
+  const { address } = useWallet();
+  const { mint, loading, txHash, error } = useNFTMinter();
   const [quantity, setQuantity] = useState(1);
-  const [status, setStatus] = useState<"idle" | "minting" | "success" | "error">("idle");
-  const [txHash, setTxHash] = useState<string | null>(null);
 
-  const totalPrice = (quantity * pricePerUnitEth).toFixed(3);
+  const totalPrice = ((parseFloat(priceEth) || 0) * quantity).toFixed(4);
 
-  const mint = async () => {
-    setStatus("minting");
-    setTxHash(null);
-
-    try {
-      const result = await vx.mintNFT({
-        to: contractAddress,
-        amountEth: totalPrice,
-      });
-      setTxHash(result.txHash || result.hash || "0xMintConfirmed");
-      setStatus("success");
-    } catch (err) {
-      console.error(err);
-      setStatus("error");
-    }
+  const handleMint = async () => {
+    await mint({ contractAddress, priceEth, quantity }).catch(() => {
+      /* エラー状態はフック内に保持されます */
+    });
   };
 
   return (
@@ -538,7 +446,7 @@ export function NFTMinter({
 
       <div className="flex items-center justify-between text-sm">
         <span className="text-slate-400">Price per unit:</span>
-        <span className="font-mono font-semibold text-cyan-400">{pricePerUnitEth} ETH</span>
+        <span className="font-mono font-semibold text-cyan-400">{priceEth} ETH</span>
       </div>
 
       <div className="mt-4 flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
@@ -568,18 +476,24 @@ export function NFTMinter({
       </div>
 
       <button
-        onClick={mint}
-        disabled={status === "minting"}
+        type="button"
+        onClick={handleMint}
+        disabled={loading}
         className="w-full mt-4 py-2.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-500 hover:opacity-90 text-slate-950 font-bold text-sm transition-opacity disabled:opacity-50"
       >
-        {status === "minting" ? "Minting NFT..." : `Mint ${quantity} for ${totalPrice} ETH`}
+        {loading
+          ? 'Minting NFT...'
+          : address
+            ? `Mint ${quantity} for ${totalPrice} ETH`
+            : `Connect & Mint (${totalPrice} ETH)`}
       </button>
 
-      {status === "success" && (
+      {txHash && (
         <p className="mt-3 text-center text-xs text-emerald-400 font-mono">
-          ✓ Minted! Tx: {txHash?.slice(0, 10)}...
+          ✓ Minted! Tx: {txHash.slice(0, 10)}...
         </p>
       )}
+      {error && <p className="mt-3 text-center text-xs text-rose-400">{error}</p>}
     </div>
   );
 }
@@ -590,5 +504,5 @@ export function NFTMinter({
 ## 次のステップ
 
 - [Vue 3 コンポーネント](/ja/components/vue) — 同じコンポーネントの Vue 3 実装を確認する。
-- [API リファレンス: React](/ja/api/react-components) — フック詳細 (`useWallet`, `usePayment`, `<Payment />`)。
+- [API リファレンス: React](/ja/api/react-components) — フック詳細 (`useWallet`, `usePayment`, `useGasTracker`, `useNFTMinter`, `<Payment />`)。
 - [CLI リファレンス](/ja/commands) — `vx3 setup react` や `vx3 generate` で新規プロジェクトを作成する。

@@ -68,6 +68,8 @@ vx3 mint nft 0xExistingContract --uri ipfs://...     # 自分の ERC-721
 | `--name`、`--description`、`--image <url>` | メタデータの項目。`data:application/json;base64,...` 形式のトークン URI に埋め込まれます。`--uri` とは併用できません。IPFS へのアップロードは行いません。 |
 | `--id <tokenId>` | トークン ID。`mint(address,uint256)` 形式のコントラクト向け。 |
 | `--fn <functionName>` | 独自コントラクトで呼び出すミント関数。 |
+| `--abi <abi>` | human-readable ABI 文字列、JSON 配列、または ABI JSON ファイルパス。 |
+| `--gas-limit`, `--max-fee-per-gas`, `--max-priority-fee-per-gas` | 任意のガス上限および EIP-1559 ガス料金（gwei 単位）。 |
 | `--deploy` | ミントの前に新しいコレクションをデプロイします。コントラクトアドレスとは併用できません。 |
 | `--collection-name`、`--collection-symbol` | 新しくデプロイするコレクションの名前とシンボル（デフォルトは `VX Collection` / `VXC`）。 |
 | `-r`、`--rpc <url>` | RPC の URL。 |
@@ -107,6 +109,8 @@ const { tokenId, contractAddress, txHash, deployed } = await quickMint({
 | `metadata` | `{ name?, description?, image? }` | `tokenURI` を指定しない場合に、`data:` URI として埋め込まれます。 |
 | `tokenId`、`functionName`、`abi` | | [`mintNFT()`](/ja/api/nft-minting) と同じ。 |
 | `rpcUrl`、`privateKey` | `string` | 上の表のデフォルトを上書きします。 |
+| `signer` | `Signer` | 任意。`privateKey` の代わりに渡せる ethers `Signer`。 |
+| `gasLimit`、`maxFeePerGas`、`maxPriorityFeePerGas` | `number \| string` | 任意のガス設定（料金フィールドは gwei 単位の文字列）。 |
 | `deploy` | `boolean` | 新しいコレクションをデプロイします。ローカル開発チェーン以外で、プロジェクトにコレクションがない場合は必須です。 |
 | `collectionName`、`collectionSymbol` | `string` | 新しくデプロイするコレクション向け。 |
 | `cwd` | `string` | `vx.config.json`、`vx.nft.json`、`.env` があるディレクトリ。デフォルトはカレントディレクトリ。 |

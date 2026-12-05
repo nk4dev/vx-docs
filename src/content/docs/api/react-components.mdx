@@ -16,6 +16,7 @@ import {
   Payment,
   useWallet,
   useGasTracker,
+  useNFTMinter,
   usePayment,
 } from 'vx3/react';
 ```
@@ -42,18 +43,22 @@ import { Payment } from 'vx3';
 | --- | --- | --- |
 | `to` | `string` | Recipient address. |
 | `amount` | `string` | Amount in ETH, as a decimal string (see Amounts below). |
-| `mode` | `"api" \| "wallet"` | Payment path. |
+| `mode` | `"rpc" \| "wallet" \| "api"` | Payment path (defaults to `"wallet"`, or `"rpc"` when `rpcUrl` is passed). |
 | `currency` | `string` | Label sent to the API (default `ETH`). |
 | `apiEndpoint` | `string` | Endpoint for `"api"` mode (default `/api/pay`). |
-| `rpcUrl` | `string` | RPC URL forwarded to the API. |
+| `rpcUrl` | `string` | RPC URL used directly in `"rpc"` mode (default `http://localhost:8545`) or forwarded in `"api"` mode. |
 | `onSuccess` | `(result: PaymentResult) => void` | Called with `{ txHash, receipt? }`. |
 | `onError` | `(error: Error) => void` | Called on failure. |
 | `className` | `string` | CSS class for the root container. |
+| `style` | `CSSProperties` | Inline styles for the root container. |
 
 ## Payment modes
 
+- **`rpc`** — connects directly from the SDK to an EVM JSON-RPC node (`eth_accounts` + `eth_sendTransaction`, defaulting to `http://localhost:8545`) without requiring `vx3 api`.
 - **`wallet`** — requests accounts from the browser wallet (`window.ethereum`, e.g. MetaMask) and sends the transaction with `eth_sendTransaction`. The private key never leaves the wallet.
-- **`api`** — POSTs `{ to, amountEth, rpcUrl, currency }` to `apiEndpoint`. [`vx3 api`](/commands/api-server) serves `/api/pay`; it signs with the server's `PRIVATE_KEY` (or a dev account) and does not accept a private key in the request. Note that hooks default to `api` mode when `mode` is omitted.
+- **`api`** — POSTs `{ to, amountEth, rpcUrl, currency }` to `apiEndpoint`. [`vx3 api`](/commands/api-server) serves `/api/pay`; it signs with the server's `PRIVATE_KEY` (or a dev account) and does not accept a private key in the request.
+
+When `mode` is omitted in `usePayment()`, it uses `'rpc'` if `rpcUrl` is set, `'wallet'` if `window.ethereum` is available, and `'rpc'` otherwise.
 
 `vx3 api` rejects browser requests from other origins. When your app runs on a dev server, start it with `--allow-origin <your app's origin>` — see "Using it from a frontend dev server" in [`vx3 api`](/commands/api-server).
 
@@ -77,48 +82,50 @@ await pay({ to: '0xRecipientAddress', amount: '0.01', mode: 'wallet' });
 | `usePayment()` | `{ pay(options), state }` — `pay` resolves with `{ txHash, receipt? }` and rejects with an `Error` on failure. |
 | `usePaymentStatus()` | The current state (`status`: `idle \| pending \| success \| error`, plus `txHash` / `receipt` / `error`) with `setPending`, `setSuccess`, `setError` and `reset`. |
 | `usePaymentDialog()` | `{ isOpen, open, close, toggle }` for wiring up a payment modal. |
+| `useGasTracker(options?)` | `{ data, loading, error, refresh }` — polls EIP-1559 gas fees (`rpcUrl`, `pollIntervalMs`). |
+| `useNFTMinter()` | `{ mint(options), status, loading, txHash, error, reset }` — mints NFTs via `wallet`, `rpc`, or `api` mode. |
 
 ## `useWallet`
 
-Connects to a browser wallet through its EIP-1193 provider (`window.ethereum`) and keeps the account, chain and balance in sync.
+Connects to a browser wallet through its EIP-1193 provider (`window.ethereum`) and keeps the active account and chain ID in sync.
 
 ```tsx
-import { useWallet } from 'vx3';
+import { useWallet } from 'vx3/react';
 
 function Wallet() {
-  const wallet = useWallet();
+  const { address, chainId, isConnecting, copied, error, connect, disconnect, copyAddress } =
+    useWallet();
 
-  if (wallet.status === 'unavailable') return <p>No wallet detected.</p>;
-  if (wallet.status !== 'connected') {
-    return <button onClick={wallet.connect}>Connect wallet</button>;
+  if (!address) {
+    return (
+      <button onClick={() => connect()} disabled={isConnecting}>
+        {isConnecting ? 'Connecting...' : 'Connect wallet'}
+      </button>
+    );
   }
   return (
-    <p>
-      {wallet.address} on chain {wallet.chainId}
-      <button onClick={wallet.disconnect}>Disconnect</button>
-    </p>
+    <div>
+      <span>{address} (chain {chainId})</span>
+      <button onClick={copyAddress}>{copied ? 'Copied!' : 'Copy'}</button>
+      <button onClick={disconnect}>Disconnect</button>
+      {error && <p>{error}</p>}
+    </div>
   );
 }
 ```
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `autoConnect` | `true` | Restore an already-authorized account on mount (no wallet prompt). |
-| `provider` | `window.ethereum` | Use a specific EIP-1193 provider instead. |
-
 | Returned | Type | Description |
 | --- | --- | --- |
-| `status` | `'unavailable' \| 'disconnected' \| 'connecting' \| 'connected'` | `unavailable` when no provider exists. |
-| `address` | `string \| null` | Active account, lowercased. |
-| `chainId` | `number \| null` | Chain ID as a decimal number. |
-| `balanceWei` | `bigint \| null` | Balance of the active account in wei. |
-| `error` | `Error \| null` | The last error (e.g. the user rejected the request). |
-| `connect()` | `Promise<string \| null>` | Prompt the wallet; resolves with the address, or `null` on failure. |
-| `disconnect()` | `Promise<void>` | Clear local state, revoking the permission where the wallet supports it. |
-| `switchChain(chainId)` | `Promise<void>` | Ask the wallet to switch chains. Rethrows the wallet's error — code `4902` means the chain has not been added to the wallet yet. |
-| `refreshBalance()` | `Promise<void>` | Re-read the balance. |
+| `address` | `string \| null` | Active account address, or `null` when disconnected. |
+| `chainId` | `string \| null` | Current chain ID as a hex string (e.g. `'0x1'`). |
+| `isConnecting` | `boolean` | `true` while `eth_requestAccounts` is pending. |
+| `copied` | `boolean` | `true` for 2 seconds after `copyAddress()` is called. |
+| `error` | `string \| null` | Last error message, if any. |
+| `connect()` | `Promise<{ address: string \| null; chainId: string }>` | Prompts the wallet to connect; resolves with `{ address, chainId }`. |
+| `disconnect()` | `void` | Clears local wallet state. |
+| `copyAddress()` | `void` | Copies `address` to the clipboard. |
 
-The hook follows `accountsChanged`, `chainChanged` and `disconnect` events from the wallet. The balance is re-read when the account or chain changes; call `refreshBalance()` after sending a transaction to pick up the new balance.
+The hook automatically checks `eth_accounts` on mount and subscribes to `accountsChanged` and `chainChanged` events from `window.ethereum`.
 
 ## See also
 

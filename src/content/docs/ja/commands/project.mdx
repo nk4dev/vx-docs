@@ -18,12 +18,20 @@ vx3 init my-app
 
 ## `vx3 create [name]`
 
-新しいプロジェクトを作成します。`name` を指定した場合は `vx3 init` と同じ動作になり、省略した場合は対話形式のプロンプトが起動します。
+新しいプロジェクトを作成します。`--template`（`-t`）を指定すると `react` または `vue` の Vite + TypeScript プロジェクトを生成します。指定しない場合は、`name` ありで `vx3 init` と同じ動作になり、`name` 省略時は対話形式のプロンプトが起動します。
 
 ```bash
 vx3 create
 vx3 create my-app
+vx3 create my-react-app --template react
+vx3 create my-vue-app -t vue
 ```
+
+| オプション | 説明 |
+| --- | --- |
+| `-t, --template <template>` | 生成するフレームワークテンプレート（`react` または `vue`）。 |
+| `--sdk-version <version>` | 依存する `vx3` のバージョン（`--template` 指定時）。 |
+| `--debug` | ローカルの `vx3` パッケージをリンク（`--template` 指定時）。 |
 
 ## 関連項目
 

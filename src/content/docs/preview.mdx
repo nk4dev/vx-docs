@@ -67,6 +67,8 @@ A local dev chain means chain ID `31337` (Hardhat, Anvil) or `1337` (Ganache, `g
 | `--name`, `--description`, `--image <url>` | Metadata fields, inlined into a `data:application/json;base64,...` token URI. Cannot be combined with `--uri`. Nothing is uploaded to IPFS. |
 | `--id <tokenId>` | Token ID, for `mint(address,uint256)` contracts. |
 | `--fn <functionName>` | Mint function to call on a custom contract. |
+| `--abi <abi>` | Human-readable ABI string, JSON array, or path to an ABI JSON file. |
+| `--gas-limit`, `--max-fee-per-gas`, `--max-priority-fee-per-gas` | Optional gas limit and EIP-1559 fee overrides in gwei. |
 | `--deploy` | Deploy a new collection before minting. Cannot be combined with a contract address. |
 | `--collection-name`, `--collection-symbol` | Name and symbol for a newly deployed collection (default `VX Collection` / `VXC`). |
 | `-r`, `--rpc <url>` | RPC URL. |
@@ -106,6 +108,8 @@ const { tokenId, contractAddress, txHash, deployed } = await quickMint({
 | `metadata` | `{ name?, description?, image? }` | Inlined as a `data:` URI when `tokenURI` is not given. |
 | `tokenId`, `functionName`, `abi` | | As in [`mintNFT()`](/api/nft-minting). |
 | `rpcUrl`, `privateKey` | `string` | Override the defaults in the table above. |
+| `signer` | `Signer` | Optional ethers `Signer` in place of `privateKey`. |
+| `gasLimit`, `maxFeePerGas`, `maxPriorityFeePerGas` | `number \| string` | Optional gas overrides (gwei strings for fee fields). |
 | `deploy` | `boolean` | Deploy a new collection. Required off a local dev chain when the project has none. |
 | `collectionName`, `collectionSymbol` | `string` | For a newly deployed collection. |
 | `cwd` | `string` | Directory holding `vx.config.json`, `vx.nft.json` and `.env`. Defaults to the current directory. |

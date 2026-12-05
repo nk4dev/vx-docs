@@ -16,6 +16,7 @@ import {
   Payment,
   useWallet,
   useGasTracker,
+  useNFTMinter,
   usePayment,
 } from 'vx3/react';
 ```
@@ -42,18 +43,22 @@ import { Payment } from 'vx3';
 | --- | --- | --- |
 | `to` | `string` | 受取人のアドレス。 |
 | `amount` | `string` | ETH 単位の金額（10 進数の文字列。下記の「金額」を参照）。 |
-| `mode` | `"api" \| "wallet"` | 支払いの経路。 |
+| `mode` | `"rpc" \| "wallet" \| "api"` | 支払いの経路（既定は `"wallet"`、`rpcUrl` 指定時は `"rpc"`）。 |
 | `currency` | `string` | API に送られるラベル（デフォルトは `ETH`）。 |
 | `apiEndpoint` | `string` | `"api"` モードで使うエンドポイント（デフォルトは `/api/pay`）。 |
-| `rpcUrl` | `string` | API に転送される RPC の URL。 |
+| `rpcUrl` | `string` | `"rpc"` モードで直接接続する RPC URL（既定 `http://localhost:8545`）、または `"api"` モードで転送される URL。 |
 | `onSuccess` | `(result: PaymentResult) => void` | `{ txHash, receipt? }` を引数に呼び出されます。 |
 | `onError` | `(error: Error) => void` | 失敗時に呼び出されます。 |
 | `className` | `string` | ルートコンテナの CSS クラス。 |
+| `style` | `CSSProperties` | ルートコンテナのインラインスタイル。 |
 
 ## 支払いモード
 
+- **`rpc`**: SDK から直接 EVM JSON-RPC ノード（`eth_accounts` + `eth_sendTransaction`、既定 `http://localhost:8545`）に接続します。`vx3 api` サーバーは不要です。
 - **`wallet`**: ブラウザウォレット（`window.ethereum`、例: MetaMask）にアカウントを要求し、`eth_sendTransaction` でトランザクションを送信します。秘密鍵がウォレットの外に出ることはありません。
-- **`api`**: `{ to, amountEth, rpcUrl, currency }` を `apiEndpoint` に POST します。`/api/pay` は [`vx3 api`](/ja/commands/api-server) が提供しており、サーバーの `PRIVATE_KEY`（または開発用アカウント）で署名します。リクエストで秘密鍵を受け付けることはありません。なお、フックは `mode` を省略すると `api` モードがデフォルトになります。
+- **`api`**: `{ to, amountEth, rpcUrl, currency }` を `apiEndpoint` に POST します。`/api/pay` は [`vx3 api`](/ja/commands/api-server) が提供しており、サーバーの `PRIVATE_KEY`（または開発用アカウント）で署名します。リクエストで秘密鍵を受け付けることはありません。
+
+`usePayment()` で `mode` を省略した場合は、`rpcUrl` が指定されていれば `'rpc'`、`window.ethereum` があれば `'wallet'`、それ以外は `'rpc'` が選択されます。
 
 `vx3 api` は、他のオリジンからのブラウザリクエストを拒否します。アプリを開発サーバーで動かしている場合は、`--allow-origin <アプリのオリジン>` を付けて起動してください。詳しくは [`vx3 api`](/ja/commands/api-server) の「フロントエンドの開発サーバーから使う」を参照してください。
 
@@ -77,48 +82,50 @@ await pay({ to: '0xRecipientAddress', amount: '0.01', mode: 'wallet' });
 | `usePayment()` | `{ pay(options), state }` — `pay` は `{ txHash, receipt? }` で解決され、失敗時は `Error` で reject されます。 |
 | `usePaymentStatus()` | 現在の状態（`status`: `idle \| pending \| success \| error`、および `txHash` / `receipt` / `error`）と、`setPending`、`setSuccess`、`setError`、`reset`。 |
 | `usePaymentDialog()` | 支払いモーダルを組み込むための `{ isOpen, open, close, toggle }`。 |
+| `useGasTracker(options?)` | `{ data, loading, error, refresh }` — EIP-1559 ガス代を定期取得（`rpcUrl`, `pollIntervalMs`）。 |
+| `useNFTMinter()` | `{ mint(options), status, loading, txHash, error, reset }` — `wallet` / `rpc` / `api` モードで NFT をミント。 |
 
 ## `useWallet`
 
-EIP-1193 プロバイダー（`window.ethereum`）を通じてブラウザウォレットに接続し、アカウント・チェーン・残高を同期します。
+EIP-1193 プロバイダー（`window.ethereum`）を通じてブラウザウォレットに接続し、アクティブなアカウントとチェーン ID を同期します。
 
 ```tsx
-import { useWallet } from 'vx3';
+import { useWallet } from 'vx3/react';
 
 function Wallet() {
-  const wallet = useWallet();
+  const { address, chainId, isConnecting, copied, error, connect, disconnect, copyAddress } =
+    useWallet();
 
-  if (wallet.status === 'unavailable') return <p>ウォレットが見つかりません。</p>;
-  if (wallet.status !== 'connected') {
-    return <button onClick={wallet.connect}>ウォレットを接続</button>;
+  if (!address) {
+    return (
+      <button onClick={() => connect()} disabled={isConnecting}>
+        {isConnecting ? '接続中...' : 'ウォレットを接続'}
+      </button>
+    );
   }
   return (
-    <p>
-      {wallet.address}（チェーン {wallet.chainId}）
-      <button onClick={wallet.disconnect}>切断</button>
-    </p>
+    <div>
+      <span>{address}（チェーン {chainId}）</span>
+      <button onClick={copyAddress}>{copied ? 'コピーしました' : 'コピー'}</button>
+      <button onClick={disconnect}>切断</button>
+      {error && <p>{error}</p>}
+    </div>
   );
 }
 ```
 
-| オプション | デフォルト | 説明 |
-| --- | --- | --- |
-| `autoConnect` | `true` | マウント時に、すでに許可済みのアカウントを復元します（ウォレットのプロンプトは出ません）。 |
-| `provider` | `window.ethereum` | 特定の EIP-1193 プロバイダーを使用します。 |
-
 | 戻り値 | 型 | 説明 |
 | --- | --- | --- |
-| `status` | `'unavailable' \| 'disconnected' \| 'connecting' \| 'connected'` | プロバイダーが存在しない場合は `unavailable`。 |
-| `address` | `string \| null` | アクティブなアカウント（小文字）。 |
-| `chainId` | `number \| null` | 10 進数のチェーン ID。 |
-| `balanceWei` | `bigint \| null` | アクティブなアカウントの残高（wei）。 |
-| `error` | `Error \| null` | 直近のエラー（ユーザーがリクエストを拒否した場合など）。 |
-| `connect()` | `Promise<string \| null>` | ウォレットに接続を要求します。アドレスで解決され、失敗時は `null`。 |
-| `disconnect()` | `Promise<void>` | ローカルの状態をクリアし、ウォレットが対応していれば権限も取り消します。 |
-| `switchChain(chainId)` | `Promise<void>` | ウォレットにチェーンの切り替えを要求します。ウォレットのエラーはそのまま再スローされます。コード `4902` は、そのチェーンがまだウォレットに追加されていないことを意味します。 |
-| `refreshBalance()` | `Promise<void>` | 残高を再取得します。 |
+| `address` | `string \| null` | アクティブなアカウントアドレス。未接続時は `null`。 |
+| `chainId` | `string \| null` | 現在のチェーン ID（16 進文字列、例: `'0x1'`）。 |
+| `isConnecting` | `boolean` | `eth_requestAccounts` の実行中は `true`。 |
+| `copied` | `boolean` | `copyAddress()` 実行後 2 秒間 `true`。 |
+| `error` | `string \| null` | 直近のエラーメッセージ。 |
+| `connect()` | `Promise<{ address: string \| null; chainId: string }>` | ウォレットに接続を要求し、`{ address, chainId }` で解決されます。 |
+| `disconnect()` | `void` | ローカルのウォレット状態をクリアします。 |
+| `copyAddress()` | `void` | `address` をクリップボードにコピーします。 |
 
-このフックは、ウォレットの `accountsChanged`、`chainChanged`、`disconnect` イベントに追従します。残高はアカウントやチェーンが変わると再取得されます。トランザクションを送信した後に新しい残高を反映するには、`refreshBalance()` を呼び出してください。
+このフックはマウント時に `eth_accounts` を確認し、`window.ethereum` の `accountsChanged` および `chainChanged` イベントに追従します。
 
 ## 関連項目
 

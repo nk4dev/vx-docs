@@ -86,7 +86,7 @@ vx3 --version
 
 出力例
 ```text
-vx3 v0.1.0 (EVM Cancun ready)
+0.1.4
 ```
 
 ---
@@ -97,7 +97,7 @@ vx3 v0.1.0 (EVM Cancun ready)
 
 ### ステップ 1: プロジェクトの雛形生成 (`vx3 create`)
 
-Vite + React + TypeScript + Hardhat 構成の本番水準プロジェクトを対話形式で生成します。
+Vite + React + TypeScript 構成の Web3 アプリケーションを生成します：
 
 ```bash
 vx3 create my-dapp --template react
@@ -110,9 +110,11 @@ cd my-dapp
 ```
 
 自動生成される構成は以下のとおりです。
-- `src/`: ウォレット接続や `vx3/react` フックがあらかじめ組み込まれたフロントエンド
-- `contracts/`: サンプルのスマートコントラクト (`Vault.sol`、`Token.sol`)
-- `hardhat.config.ts`: `vx3` の規約に合わせた Hardhat 設定
+- `src/`: `vx3/react` のコンポーネント・フック（`ConnectWallet`, `GasTracker`, `SendPayment`）を使ったフロントエンド
+- `vx.config.js`: RPC / IPFS エンドポイント設定（既定は `http://localhost:8545`）
+- `vite.config.ts` / `tsconfig.json` / `package.json`: Vite + TypeScript の設定
+
+Hardhat コントラクトやデプロイスクリプトも追加したい場合は、プロジェクト内で `vx3 setup hardhat` を実行します。
 
 ### ステップ 2: RPC エンドポイントの設定 (`vx3 rpc init`)
 

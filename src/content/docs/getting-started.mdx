@@ -86,7 +86,7 @@ vx3 --version
 
 Output:
 ```text
-vx3 v0.1.0 (EVM Cancun ready)
+0.1.4
 ```
 
 ---
@@ -97,7 +97,7 @@ Here is the recommended workflow to set up, configure, compile, and run your loc
 
 ### Step 1: Scaffold a Project (`vx3 create`)
 
-Create a pre-configured Web3 application with Vite, React, TypeScript, and Hardhat:
+Create a pre-configured Web3 application with Vite, React, and TypeScript:
 
 ```bash
 vx3 create my-dapp --template react
@@ -110,9 +110,11 @@ cd my-dapp
 ```
 
 The template generates:
-- `src/`: React frontend with pre-configured wallet connectors and `vx3/react` hooks
-- `contracts/`: Sample smart contracts (`Vault.sol`, `Token.sol`)
-- `hardhat.config.ts`: Hardhat configuration matching `vx3` conventions
+- `src/`: React frontend using `vx3/react` components and hooks (`ConnectWallet`, `GasTracker`, `SendPayment`)
+- `vx.config.js`: RPC and IPFS endpoint configuration (defaults to `http://localhost:8545`)
+- `vite.config.ts` / `tsconfig.json` / `package.json`: Vite + TypeScript setup
+
+To also add Hardhat contracts and deploy scripts, run `vx3 setup hardhat` inside the project.
 
 ### Step 2: Initialize RPC Endpoints (`vx3 rpc init`)
 

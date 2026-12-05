@@ -11,11 +11,11 @@ description: React または Vue のフロントエンドテンプレートを�
 vx3 generate list               # 利用可能なテンプレートを一覧表示
 vx3 generate template/react my-app
 vx3 generate template/vue my-app
-vx3 generate template/react my-app --sdk-version ^0.1.1   # vx3 のバージョンを固定する
+vx3 generate template/react my-app --sdk-version ^0.1.4   # vx3 のバージョンを固定する
 vx3 generate template/react my-app --debug   # 公開パッケージではなくローカルの SDK ソースに依存させる
 ```
 
-どちらも、支払いフォームを備えた Vite + TypeScript のデモアプリを生成します（React 版にはウォレット接続のサンプルも含まれます）。同じ部品を自分のコードで使う方法は、[React コンポーネントとフック](/ja/api/react-components)のリファレンスを参照してください。`targetDir` を省略するとカレントディレクトリに書き出され、既存の `package.json` があればそこにマージされます。
+どちらも、`vx.config.js` と支払いフォームを備えた Vite + TypeScript のデモアプリを生成します。同じ部品を自分のコードで使う方法は、[React コンポーネントとフック](/ja/api/react-components)のリファレンスを参照してください。`targetDir` を省略するとカレントディレクトリに書き出され、既存の `package.json` があればそこにマージされます。
 
 | オプション | 説明 |
 | --- | --- |
@@ -26,9 +26,9 @@ vx3 generate template/react my-app --debug   # 公開パッケージではなく
 
 特に指定しない限り、生成されるプロジェクトは **`vx3@latest`**（npm に公開されている最新リリース）に依存するため、`npm install` は常に解決できます。優先順位は `--sdk-version`、`--debug`、`latest` の順です。使用した依存はコマンドの出力に表示されます（`Using vx3 dependency: ...`）。
 
-## Backend API モード
+## 直接 RPC / Backend API モード
 
-テンプレートは `/api` を [`vx3 api`](/ja/commands/api-server) のデフォルトアドレスである `http://127.0.0.1:8545` にプロキシします。別の場所を指す場合は `VX3_API_URL` を設定し、開発サーバーからの支払いを受け付けるよう API サーバーを `--allow-origin http://localhost:5173` 付きで起動してください。
+`vx3/react` のコンポーネントは、`vx3 api` を起動しなくても EVM ノードへ直接接続するモード（`mode="rpc"`、例: `http://localhost:8545`）やブラウザウォレット（`mode="wallet"`）で動作します。`mode="api"` を使う場合、テンプレートは `/api` を [`vx3 api`](/ja/commands/api-server) のデフォルトアドレスである `http://127.0.0.1:8545` にプロキシします。別の場所を指す場合は `VX3_API_URL` を設定し、開発サーバーからの支払いを受け付けるよう API サーバーを `--allow-origin http://localhost:5173` 付きで起動してください。
 
 ## 関連項目
 

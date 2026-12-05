@@ -10,7 +10,7 @@ description: 既存のプロジェクトに Hardhat または React フロント
 ```bash
 vx3 setup hardhat
 vx3 setup react
-vx3 setup react --sdk-version ^0.1.1
+vx3 setup react --sdk-version ^0.1.4
 ```
 
 いずれのターゲットもカレントディレクトリの `package.json` を編集し、テンプレートファイルを配置します。既存のスクリプトや依存関係のバージョンは変更されません。
@@ -29,7 +29,7 @@ npm run hh:deploy
 
 ## `vx3 setup react`
 
-支払いフォームとウォレット接続のサンプルを備えた Vite + TypeScript のデモアプリを生成します。同じ部品を自分のコードで使う方法は、[React コンポーネントとフック](/ja/api/react-components)のリファレンスを参照してください。
+`vx3/react` のコンポーネントとフックを使った Vite + TypeScript のデモアプリを生成し、`vx.config.js` / `vx.config.json` が未作成の場合は `vx.config.js` も作成します。同じ部品を自分のコードで使う方法は、[React コンポーネントとフック](/ja/api/react-components)のリファレンスを参照してください。
 
 `dependencies` に `vx3` を追加します。すでに指定済みの場合は設定を維持し、未指定時は npm の最新リリースである `latest` を使用します。`--sdk-version <version>` の指定により、明示的なバージョン設定と既存値の上書きが可能です。
 

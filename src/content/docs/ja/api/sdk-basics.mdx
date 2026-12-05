@@ -27,29 +27,28 @@ vx.getGasFees('http://127.0.0.1:8545').then(console.log);
 
 ### Node.js の ES モジュール
 
-このパッケージは CommonJS です。Node.js のネイティブ ES モジュール（`.mjs`、または `"type": "module"`）からは、デフォルト import を使ってください。`import { getGasFees } from 'vx3'` は Node に拒否されます。Vite などのバンドラーではどちらの形式も使えます。
+Node.js のネイティブ ES モジュール（`.mjs`、または `"type": "module"`）および Vite などのバンドラーのどちらでも、デフォルト import と名前付き import の両方が使えます：
 
 ```js
-import vx from 'vx3';
-const fees = await vx.getGasFees('http://127.0.0.1:8545');
+import vx, { getGasFees } from 'vx3';
+const fees = await getGasFees('http://127.0.0.1:8545');
 ```
 
 ## リファレンス
 
 | メンバー | 説明 |
 | --- | --- |
-| `getRpcUrl()` | `vx.config.json` の最初の RPC エンドポイントの URL。 |
+| `getRpcUrl()` | `vx.config.js` または `vx.config.json` の最初の RPC エンドポイントの URL。 |
 | `instance(configPath?)` | 設定を読み込み、`{ config, configs, rpcUrl }`（最初のエンドポイント、すべてのエントリ、解決済みの URL）を返します。 |
 | `getBlockNumber(rpcUrl)` | 最新のブロック番号（`Promise<number>`）。 |
 | `getBalance(rpcUrl, address)` | ETH 単位の残高（`number`）。アドレスが空の場合は例外をスローします。 |
 | `getGasFees(rpcUrl)` | 現在の手数料データ — 下記を参照してください。 |
 | `payment.sendPayment(opts)` | [支払い](/ja/api/payments)を参照してください。 |
 | `mintNFT(opts)` / `nft.mintNFT` | [NFT のミント](/ja/api/nft-minting)を参照してください。 |
-| `cloud` | クラウド認証とプロジェクト同期 — [クラウド API](/ja/api/cloud) を参照してください。 |
 | `data`（名前付きエクスポート `vx` でもあります） | `getBlockNumber`、`getBalance`、`getGasFees` を持つ名前空間。 |
 | `GasFees`（型） | `getGasFees()` の戻り値の型: `import type { GasFees } from 'vx3'`。 |
 
-`getRpcUrl()` と `instance()` は、[`vx3 rpc init`](/ja/commands/rpc) で設定した RPC を読み取ります。`vx.config.json` が存在しない、形式が不正、または RPC エンドポイントがない場合は、`VxConfigError` を**スロー**します（プロセスを終了させることはありません）。
+`getRpcUrl()` と `instance()` は、[`vx.config.js` / `vx.config.json`](/ja/vx-config)（または [`vx3 rpc init`](/ja/commands/rpc)）で設定した RPC を読み取ります。設定ファイルが存在しない、形式が不正、または RPC エンドポイントがない場合は、`VxConfigError` を**スロー**します（プロセスを終了させることはありません）。
 
 ### getGasFees
 
@@ -71,7 +70,7 @@ const fees = await vx.getGasFees('http://127.0.0.1:8545');
 }
 ```
 
-## `vx.config.json` を直接読み込む
+## `vx.config.js` / `vx.config.json` を直接読み込む
 
 CLI が使っているローダーは、サブパス `vx3/core/config` から利用できます。ライブラリとして安全に使えるよう、問題は `VxConfigError` をスローして通知し、ログ出力やプロセスの終了は行いません。
 

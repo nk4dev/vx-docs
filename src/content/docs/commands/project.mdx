@@ -18,12 +18,20 @@ vx3 init my-app
 
 ## `vx3 create [name]`
 
-Scaffold a new project. Behaves like `vx3 init` when `name` is given; runs an interactive prompt when it's omitted.
+Scaffold a new project. When `--template` (`-t`) is passed, scaffolds a Vite + TypeScript frontend for `react` or `vue`. Otherwise behaves like `vx3 init` when `name` is given, or runs an interactive prompt when omitted.
 
 ```bash
 vx3 create
 vx3 create my-app
+vx3 create my-react-app --template react
+vx3 create my-vue-app -t vue
 ```
+
+| Option | Description |
+| --- | --- |
+| `-t, --template <template>` | Framework template to scaffold (`react` or `vue`). |
+| `--sdk-version <version>` | `vx3` version to depend on (used with `--template`). |
+| `--debug` | Link the local `vx3` package (used with `--template`). |
 
 ## See also
 

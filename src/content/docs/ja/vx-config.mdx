@@ -1,0 +1,113 @@
+---
+title: "設定ファイル (vx.config.js)"
+description: "vx.config.js（および vx.config.json）での RPC / IPFS エンドポイント設定方法。"
+---
+
+# 設定ファイル (`vx.config.js`)
+
+`vx3` はプロジェクトルートの設定ファイルから RPC と IPFS のエンドポイント情報を読み込みます。JavaScript（`vx.config.js`）と JSON（`vx.config.json`）の両方に対応しています。
+
+## ファイルの探索順
+
+`vx3` の CLI コマンドや SDK ヘルパー（`loadVxConfig()`, `getRpcUrl()`）は、カレントディレクトリ内で以下の順にファイルを探します：
+
+1. `vx.config.js`
+2. `vx.config.json`
+
+## 基本的な `vx.config.js`
+
+`vx3 create <name> --template react` または `vx3 create <name> --template vue` で作成したプロジェクトには、以下の `vx.config.js` が自動で含まれます：
+
+```js
+/** @type {import('vx3/core/config').RpcConfigArray} */
+module.exports = [
+  {
+    host: process.env.VX_RPC_HOST || 'localhost',
+    port: Number(process.env.VX_RPC_PORT || 8545),
+    protocol: process.env.VX_RPC_PROTOCOL || 'http',
+    type: 'rpc',
+  },
+  {
+    type: 'ipfs',
+    gateway: process.env.VX_IPFS_GATEWAY || 'https://ipfs.io',
+  },
+];
+```
+
+## スキーマ定義
+
+エクスポートする配列の各要素は `RpcConfig` オブジェクトです：
+
+| フィールド | 型 | 必須 | 説明 |
+| --- | --- | --- | --- |
+| `type` | `'rpc' \| 'ipfs'` | いいえ（デフォルト `'rpc'`） | エントリの種別。 |
+| `host` | `string` | はい（`rpc` 時） | RPC ホスト名（例: `'localhost'`, `'rpc.example.com'`）。 |
+| `port` | `number` | はい（`rpc` 時） | RPC ポート番号（例: `8545`, `443`）。 |
+| `protocol` | `'http' \| 'https' \| 'ws' \| 'wss'` | はい（`rpc` 時） | 通信プロトコル。 |
+| `gateway` | `string` | `ipfs` 時（または `api`） | IPFS ゲートウェイ URL（例: `'https://ipfs.io'`）。 |
+| `api` | `{ host: string; port: number; protocol: 'http' \| 'https' }` | `ipfs` 時（または `gateway`） | IPFS HTTP API エンドポイント。 |
+
+## 動的な設定
+
+`vx.config.js` は CommonJS として読み込まれるため、環境変数の参照や関数エクスポートが可能です：
+
+```js
+module.exports = () => {
+  const isProd = process.env.NODE_ENV === 'production';
+
+  return [
+    isProd
+      ? { host: 'mainnet.example.com', port: 443, protocol: 'https', type: 'rpc' }
+      : { host: 'localhost', port: 8545, protocol: 'http', type: 'rpc' },
+    { type: 'ipfs', gateway: 'https://ipfs.io' },
+  ];
+};
+```
+
+`endpoints` プロパティを持つオブジェクト形式でエクスポートすることもできます：
+
+```js
+module.exports = {
+  endpoints: [
+    { host: 'localhost', port: 8545, protocol: 'http', type: 'rpc' },
+  ],
+};
+```
+
+## `vx.config.json` との互換性
+
+従来の `vx.config.json` も引き続きそのまま利用できます（`vx3 rpc init` でも生成されます）：
+
+```json
+[
+  {
+    "host": "localhost",
+    "port": 8545,
+    "protocol": "http",
+    "type": "rpc"
+  },
+  {
+    "type": "ipfs",
+    "gateway": "https://ipfs.io"
+  }
+]
+```
+
+## CLI・SDK での利用
+
+- **CLI**: `vx3 api`, `vx3 gas`, `vx3 dash`, `vx3 rpc list` などが自動で `vx.config.js` / `vx.config.json` を読み込みます。
+- **SDK**:
+
+```ts
+import { getRpcUrl } from 'vx3';
+import { loadVxConfig } from 'vx3/core/config';
+
+const rpcUrl = getRpcUrl();
+const endpoints = loadVxConfig();
+```
+
+## 関連項目
+
+- [`vx3 rpc`](/ja/commands/rpc) — CLI から RPC エンドポイントを管理します。
+- [`vx3 create` / `vx3 init`](/ja/commands/project) — 新規プロジェクトの雛形を作成します。
+- [SDK の基本](/ja/api/sdk-basics) — `getRpcUrl()` や `VxConfigError` の詳細。
