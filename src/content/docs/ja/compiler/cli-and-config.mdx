@@ -1,0 +1,94 @@
+---
+title: CLI と設定
+description: vxc / vx3 compile のコマンドラインオプション、remappings.txt、vx.config.js の compiler 設定。
+sidebar:
+  order: 2
+  label: CLI と設定
+---
+
+# CLI と設定
+
+`vx3 compile`（`vx.config.js` / `vx.config.json` と連携）または `vxc` コマンドから直接コンパイラを実行できます。
+
+## 複数ファイル・ディレクトリ・Glob 指定
+
+1 つ以上の `.sol` ファイル、ディレクトリ、または glob パターンを指定できます：
+
+```bash
+# contracts/ 配下の全 .sol ファイルをコンパイル
+vx3 compile contracts --cache --types --sizes
+
+# テストやモックを除外して glob コンパイル
+vx3 compile "contracts/**/*.sol" --exclude "**/mock/**" --exclude "**/*Test.sol"
+```
+
+## CLI オプション一覧
+
+| オプション | デフォルト | 説明 |
+| --- | --- | --- |
+| `-o, --out <dir>` | `artifacts/vxc` | アーティファクトと `vxc.manifest.json` の出力先。 |
+| `--optimize` | オフ | Solidity オプティマイザを有効化。 |
+| `--runs <n>` | `200` | オプティマイザの runs 値。 |
+| `--evm <version>` | コンパイラ既定 | 対象 EVM バージョン（例: `cancun`）。 |
+| `--base <dir>` | カレントディレクトリ | import 解決の基準パス。 |
+| `--via-ir` | オフ | Yul IR パイプライン経由でコンパイル。 |
+| `--metadata` | オフ | Solidity メタデータを出力。 |
+| `-I, --include <dir>` | — | import 探索パスを追加（複数指定可）。 |
+| `--remap k=v` | — | import リマッピングを追加（複数指定可）。 |
+| `--exclude <glob>` | — | 指定 glob に一致するファイルを除外（複数指定可）。 |
+| `--solc <ver\|auto>` | ローカル `solc` | `solc` バージョン指定、または `auto` で pragma に自動適合。 |
+| `--cache` | オフ | インクリメンタルビルドキャッシュを有効化。 |
+| `--force` | オフ | キャッシュを無視して強制再コンパイル。 |
+| `--types` | オフ | TypeScript ABI・型定義を生成。 |
+| `--types-out <dir>` | `<outDir>/types` | 生成する TypeScript 型定義の出力先。 |
+| `--gas-estimates` | オフ | アーティファクトにガス見積もりを含める。 |
+| `--storage-layout` | オフ | アーティファクトにストレージレイアウトを含める。 |
+| `--standard-json` | オフ | 検証用の `standard-input.json` を出力。 |
+| `--sizes` | オフ | コントラクトサイズレポート（EIP-170）を表示。 |
+| `--no-size-warning` | オフ | EIP-170（24 KB）サイズ警告を抑制。 |
+| `-w, --watch` | オフ | `.sol` ファイルの変更を監視して自動再コンパイル。 |
+| `--json` | オフ | コンパイル結果全体を JSON で出力。 |
+| `--config <path>` | 自動検出 | `vx.config.js` / `vx.config.json` / `vxc.config.json` のパス。 |
+
+## `remappings.txt` の自動読み込み
+
+`--base`（またはカレントディレクトリ）に `remappings.txt` が存在する場合、VXC は自動的に読み込みます（`#` コメント行と空行は無視されます）。CLI の `--remap` 指定が優先されます：
+
+```text
+@openzeppelin/=node_modules/@openzeppelin/
+@lib/=vendor/
+```
+
+## `vx.config.js` / `vx.config.json` 連携
+
+`vx.config.js` や `vx.config.json` の `endpoints` と並べて `compiler` セクションを定義できます。設定されている場合、引数なしで `vx3 compile` を実行できます：
+
+```js
+// vx.config.js
+module.exports = {
+  endpoints: [
+    { host: 'localhost', port: 8545, protocol: 'http', type: 'rpc' },
+  ],
+  compiler: {
+    entries: ['contracts'],
+    exclude: ['**/mocks/**'],
+    outDir: 'artifacts/vxc',
+    optimizer: { enabled: true, runs: 200 },
+    evmVersion: 'cancun',
+    solcVersion: 'auto',
+    cache: true,
+    emitTypes: true,
+    emitStandardJson: true,
+    gasEstimates: true,
+    storageLayout: true,
+  },
+};
+```
+
+CLI フラグは常に `vx.config.*` の設定より優先されます。
+
+## 関連項目
+
+- [プログラマティック API](/ja/compiler/programmatic-api)
+- [キャッシュ・Solc 管理・型生成](/ja/compiler/advanced)
+- [設定 (`vx.config.js`)](/ja/vx-config)

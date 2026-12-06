@@ -1,13 +1,17 @@
 ---
 title: テスト中の機能
-description: features-preview ブランチでテスト中の機能。公開済みの vx3 にはまだ含まれていません。
+description: vx3 の features-preview ブランチおよび vx-solc v0.2.0 ベータ版でテスト中の機能。npm にはまだ公開されていません。
 ---
 
 # テスト中の機能
 
-このページの機能はまだテスト中です。[`features-preview`](https://github.com/nk4dev/vx/tree/features-preview) ブランチにあり、**npm の `vx3` パッケージには含まれていません**。このドキュメントのほかのページは、公開済みのリリースについて説明しています。フラグ、デフォルト値、戻り値はリリースまでに変わる可能性があります。
+<Aside type="caution" title="ベータ / プレビュー版">
+  このページの機能はまだテスト中です。`nk4dev/vx` の [`features-preview`](https://github.com/nk4dev/vx/tree/features-preview) ブランチおよび [`nk4dev/vx-solc`](https://github.com/nk4dev/vx-solc) の `master` ブランチにあり、**npm の公開パッケージにはまだ含まれていません**。フラグ、デフォルト値、API 仕様は正式リリースまでに変更される可能性があります。
+</Aside>
 
 ## プレビュー版を試す
+
+### `vx3` SDK（`features-preview` ブランチ）
 
 ```bash
 git clone https://github.com/nk4dev/vx
@@ -18,116 +22,108 @@ bun run build
 bun link        # このビルドの `vx3` バイナリをグローバルに公開
 ```
 
-## 1 コマンドで NFT をミント（`vx3 mint nft`）
-
-公開済みの [`vx3 nft mint`](/ja/commands/nft) には、デプロイ済みのコントラクト、RPC、秘密鍵が必要です。プレビュー版ではそのすべてにデフォルトがあるため、ローカルの開発チェーンではこれだけでミントできます。
+### `@vx3/solc-compiler`（`vx-solc` v0.2.0 ベータ版）
 
 ```bash
-npx hardhat node     # 任意のローカル開発チェーン
-
-vx3 mint nft         # 初回にコレクションをデプロイし、#1 を自分宛てにミント
+git clone https://github.com/nk4dev/vx-solc.git
+cd vx-solc
+bun install
+bun run build
 ```
 
-```text
-Deployed collection "VX Collection" (VXC) at 0x5FbDB2315678afecb367f032d93F642f64180aa3
-Saved to vx.nft.json — the next "vx3 mint nft" reuses it.
-Minted NFT #1
-  contract  0x5FbDB2315678afecb367f032d93F642f64180aa3
-  owner     0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-  tx        0x883e…8ebf (block 2)
-  network   chain 31337 via http://localhost:8545
-```
+---
 
-そのほかの実行例
+## 1. VXC Solidity コンパイラ v0.2.0（ベータ版）& `vx3 compile`
 
+独自 Solidity コンパイラフロントエンド（`@vx3/solc-compiler`）および `vx3 compile` 連携が強化されました：
 
-```bash
-vx3 mint nft --name "My NFT" --image https://example.com/a.png
-vx3 mint nft --to 0xRecipientAddress --uri ipfs://...
-vx3 mint nft 0xExistingContract --uri ipfs://...     # 自分の ERC-721
-```
+- **複数ファイル・ディレクトリ・Glob 一括コンパイル**: ディレクトリ全体や glob（`"contracts/**/*.sol"`）を指定し、`--exclude` で除外可能。
+- **Lexer・Resolver の堅牢化**: トップレベルのブレース深度追跡、`remappings.txt` 自動読み込み、`node_modules` 内相対インポート時の論理仮想パス維持。
+- **インクリメンタルビルドキャッシュ (`--cache`, `--force`)**: SHA-256 ハッシュによる `.vxc-cache/vxc-cache.json` キャッシュ。
+- **Pragma 対応 `solc` バージョン管理 (`--solc auto`)**: `pragma solidity` に合うローカル・キャッシュ済み `solc` を自動選択、または公式ミラーからダウンロード。
+- **TypeScript ABI・型定義生成 (`--types`, `--types-out`)**: `as const` ABI、`ReadMethods`、`WriteMethods`、`Events`、`Errors`、バレル `index.ts` を出力。
+- **DX・検証支援**: `--watch` モード、EIP-170（24,576 B）サイズ警告と `--sizes` レポート、`--gas-estimates`、`--storage-layout`、`--standard-json`（`standard-input.json`）、`--json`。
 
-`vx3 nft mint` も同じコマンドで、こちらでもコントラクトアドレスを省略できます。
+詳細は [コンパイラドキュメント](/ja/compiler) をご覧ください。
 
-### 自動で補われるもの
+---
 
-| 必要なもの | 解決される順番 |
-| --- | --- |
-| RPC | `--rpc`、次に `vx.config.json`、次に `http://localhost:8545` |
-| 署名者 | `--key`、次に `PRIVATE_KEY`（環境変数、次に `./.env`）、次に（ローカル開発チェーンに限り）ノードの最初のアカウント |
-| コントラクト | アドレスの引数、次に `vx.nft.json`（チェーン ID ごとに 1 件）、次に新しくデプロイしたコレクション |
+## 2. 決済の Direct RPC モード
 
-ローカル開発チェーンとは、チェーン ID が `31337`（Hardhat、Anvil）または `1337`（Ganache、`geth --dev`）のチェーンです。それ以外のチェーンでは何も暗黙に行いません。ノードのアカウントは使われず、コレクションは `--deploy` を渡したときだけデプロイされます（ガス代がかかります）。
+`usePayment()`、`<SendPayment />`、`<Payment />` で、ローカル補助サーバー（`vx3 api`）を起動せずに EVM JSON-RPC ノード（`mode: 'rpc'`）やブラウザウォレット（`mode: 'wallet'`）へ直接トランザクションを送信できるようになりました：
 
-### オプション
+```tsx
+import { SendPayment, usePayment } from 'vx3/react';
 
-| フラグ | 説明 |
-| --- | --- |
-| `--to <address>` | 受取人。デフォルトは署名者。 |
-| `--uri <tokenURI>` | メタデータの URI（`ipfs://...`、`https://...`）。 |
-| `--name`、`--description`、`--image <url>` | メタデータの項目。`data:application/json;base64,...` 形式のトークン URI に埋め込まれます。`--uri` とは併用できません。IPFS へのアップロードは行いません。 |
-| `--id <tokenId>` | トークン ID。`mint(address,uint256)` 形式のコントラクト向け。 |
-| `--fn <functionName>` | 独自コントラクトで呼び出すミント関数。 |
-| `--abi <abi>` | human-readable ABI 文字列、JSON 配列、または ABI JSON ファイルパス。 |
-| `--gas-limit`, `--max-fee-per-gas`, `--max-priority-fee-per-gas` | 任意のガス上限および EIP-1559 ガス料金（gwei 単位）。 |
-| `--deploy` | ミントの前に新しいコレクションをデプロイします。コントラクトアドレスとは併用できません。 |
-| `--collection-name`、`--collection-symbol` | 新しくデプロイするコレクションの名前とシンボル（デフォルトは `VX Collection` / `VXC`）。 |
-| `-r`、`--rpc <url>` | RPC の URL。 |
-| `-k`、`--key <privateKey>` | 署名用の鍵。`PRIVATE_KEY` の利用を推奨します。 |
-| `--json` | JSON オブジェクトを 1 つ出力します: `txHash`、`blockNumber`、`tokenId`、`contractAddress`、`to`、`tokenURI`、`chainId`、`rpcUrl`、`deployed`（または `{ "error" }`）。 |
-
-### 同梱のコレクション
-
-コントラクトを指定しない場合、`vx3` は `VXCollection` をデプロイします。これはメタデータ対応の、外部依存のない ERC-721 です。ミントできるのはデプロイした人だけで、トークン ID は 1 から始まります。監査は受けていないので、重要な場所にデプロイする前に `contracts/VXCollection.sol` を確認してください。
-
-自分のコントラクトアドレスを指定した場合、ミント関数は公開済みのコマンドと同じように選ばれます（`--uri` → `safeMint(address,string)`、`--id` → `mint(address,uint256)`）。そのため、この場合はどちらか一方が引き続き必要です。
-
-### 公開済みのコマンドからの挙動の変更
-
-- 未知のオプションや余分な引数は、無視されずエラーになります。
-- RPC の URL で何も応答しない場合、再試行を続けずに、ヒント付きですぐに失敗します。
-- ミントが revert した場合は、理由だけを表示します。例: `Mint failed: VXCollection: caller is not the owner`
-- `PRIVATE_KEY` は `./.env` からも読み込まれます（`vx3 pay` は従来どおり環境変数のみです）。
-
-## SDK: `quickMint()`、`deployNFT()`、`buildTokenURI()`
-
-`quickMint()` は `vx3 mint nft` が実行している関数で、デフォルトも同じです。
-
-```ts
-import { quickMint } from 'vx3';
-
-const { tokenId, contractAddress, txHash, deployed } = await quickMint({
-  metadata: { name: 'My NFT', image: 'https://example.com/a.png' },
+// Direct RPC モード（例: http://localhost:8545 の Hardhat / Anvil）
+const { pay, state } = usePayment();
+await pay({
+  to: '0xRecipientAddress',
+  amount: '0.01',
+  mode: 'rpc',
+  rpcUrl: 'http://localhost:8545',
 });
 ```
 
-| オプション | 型 | 説明 |
-| --- | --- | --- |
-| `contractAddress` | `string` | 既存の ERC-721。省略すると、プロジェクトのコレクションを使用（なければデプロイ）します。 |
-| `to` | `string` | 受取人。デフォルトは署名者。 |
-| `tokenURI` | `string` | メタデータの URI。 |
-| `metadata` | `{ name?, description?, image? }` | `tokenURI` を指定しない場合に、`data:` URI として埋め込まれます。 |
-| `tokenId`、`functionName`、`abi` | | [`mintNFT()`](/ja/api/nft-minting) と同じ。 |
-| `rpcUrl`、`privateKey` | `string` | 上の表のデフォルトを上書きします。 |
-| `signer` | `Signer` | 任意。`privateKey` の代わりに渡せる ethers `Signer`。 |
-| `gasLimit`、`maxFeePerGas`、`maxPriorityFeePerGas` | `number \| string` | 任意のガス設定（料金フィールドは gwei 単位の文字列）。 |
-| `deploy` | `boolean` | 新しいコレクションをデプロイします。ローカル開発チェーン以外で、プロジェクトにコレクションがない場合は必須です。 |
-| `collectionName`、`collectionSymbol` | `string` | 新しくデプロイするコレクション向け。 |
-| `cwd` | `string` | `vx.config.json`、`vx.nft.json`、`.env` があるディレクトリ。デフォルトはカレントディレクトリ。 |
+---
 
-Promise は、[`mintNFT()`](/ja/api/nft-minting) の結果に `contractAddress`、`tokenURI`、`rpcUrl`、`chainId` と、この呼び出しでコレクションをデプロイした場合の `deployed` を加えたもので解決されます。
+## 3. React `useNFTMinter` フック & `<NFTMinter />` 更新
 
-それぞれの部品も個別にエクスポートされています。
+`vx3/react` から `useNFTMinter` フックをエクスポートし、`<NFTMinter />` とともに `'wallet'` / `'rpc'` / `'api'` モードに対応しました：
 
-- `deployNFT({ rpcUrl, privateKey, name?, symbol? })` は同梱のコレクションをデプロイし、`{ contractAddress, txHash, name, symbol }` で解決されます。
-- `buildTokenURI({ name?, description?, image? })` は `data:` URI を返します。
-- `mintNFT()` は `privateKey` の代わりに `signer` を受け取れるようになり、結果に `to` と `tokenId`（ERC-721 の `Transfer` イベントから取得）が加わります。
+```tsx
+import { useNFTMinter } from 'vx3/react';
+
+const { mint, status, txHash, error } = useNFTMinter();
+await mint({
+  mode: 'wallet',
+  contractAddress: '0x...',
+  tokenURI: 'ipfs://...',
+});
+```
+
+> **注意**: NFT ミント機能は API・SDK（`mintNFT()`）・フロントエンドコンポーネント/フックのみに限定されています（CLI からの NFT ミント機能は廃止済みです）。
+
+---
+
+## 4. `vx.config.js` & `compiler` 設定セクション
+
+`vx.config.json` に加えて JavaScript 形式の `vx.config.js`（React/Vue テンプレートでデフォルト生成）に対応しました。また `endpoints` と並べて `compiler` セクションを記述することで、引数なしで `vx3 compile` を実行できます：
+
+```js
+module.exports = {
+  endpoints: [
+    { host: 'localhost', port: 8545, protocol: 'http', type: 'rpc' },
+  ],
+  compiler: {
+    entries: ['contracts'],
+    cache: true,
+    emitTypes: true,
+    solcVersion: 'auto',
+  },
+};
+```
+
+`vx3/core/config` の `loadCompilerConfig()` からプログラム的に読み込むことも可能です。
+
+---
+
+## 5. CLI の軽量化 & ダイレクト JSON-RPC クライアント
+
+- CLI 引数パースおよび `vx.data` ヘルパー（`getBlockNumber`、`getBalance`、`getGasFees`）のランタイム依存を削減し、軽量な JSON-RPC クライアントへ移行しました。
+
+---
 
 ## フィードバック
 
-テスト中の機能の問題は [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues) に報告し、`features-preview` ブランチであることを書き添えてください。
+テスト中の機能に関する問題は以下の Issue へご報告ください：
+- [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues)（`features-preview` ブランチであることを記載してください）
+- [github.com/nk4dev/vx-solc/issues](https://github.com/nk4dev/vx-solc/issues)（`@vx3/solc-compiler` ベータ版について）
 
 ## 関連項目
 
-- [`vx3 nft mint`](/ja/commands/nft) — 公開済みのコマンド。
-- [プログラムから NFT をミントする](/ja/api/nft-minting) — 公開済みの `mintNFT()`。
+- [コンパイラ](/ja/compiler) — `@vx3/solc-compiler` の詳細ドキュメント。
+- [設定 (`vx.config.js`)](/ja/vx-config) — RPC・IPFS・設定読み込み順。
+- [フロントエンドコンポーネント](/ja/components) — React / Vue 3 Web3 コンポーネント集。
+- [React コンポーネントとフック](/ja/api/react-components) — 決済・ウォレットフックのリファレンス。
+- [NFT のミント API](/ja/api/nft-minting) — SDK `mintNFT()` リファレンス。

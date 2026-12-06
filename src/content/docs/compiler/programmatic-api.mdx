@@ -1,0 +1,110 @@
+---
+title: Programmatic API
+description: TypeScript / JavaScript API for VXCompiler, ImportResolver, lexer, watchCompile, and subpath exports.
+sidebar:
+  order: 3
+  label: Programmatic API
+---
+
+# Programmatic API
+
+`@vx3/solc-compiler` supports both CommonJS (`require`) and ESM (`import`), with subpath exports for modular usage.
+
+## `VXCompiler`
+
+`compile()` runs synchronously (using local or disk-cached `solc`), while `compileAsync()` also supports automatic `solc` binary downloads when `solcVersion` is set:
+
+```ts
+import { VXCompiler, formatSizeReport } from '@vx3/solc-compiler';
+
+const compiler = new VXCompiler();
+const result = await compiler.compileAsync({
+  entries: ['contracts'],
+  exclude: ['**/mocks/**'],
+  outDir: 'artifacts/vxc',
+  optimizer: { enabled: true, runs: 200 },
+  solcVersion: 'auto',
+  cache: true,
+  emitTypes: true,
+  emitStandardJson: true,
+  gasEstimates: true,
+  storageLayout: true,
+});
+
+if (result.errors.some((e) => e.severity === 'error')) {
+  throw new Error('Compilation failed');
+}
+
+console.log(formatSizeReport(result.artifacts));
+```
+
+## Watch Mode (`watchCompile`)
+
+```ts
+import { VXCompiler, watchCompile } from '@vx3/solc-compiler';
+
+const compiler = new VXCompiler();
+const watcher = watchCompile(compiler, {
+  entries: ['contracts'],
+  outDir: 'artifacts/vxc',
+  cache: true,
+  debounceMs: 200,
+  onCompile(result, changedFile) {
+    console.log(`Compiled ${result.artifacts.length} contract(s)`, changedFile ?? '');
+  },
+  onError(err) {
+    console.error(err);
+  },
+});
+
+// Later: watcher.close();
+```
+
+## `ImportResolver`, `discoverSources` & `lex`
+
+```ts
+import {
+  ImportResolver,
+  discoverSources,
+  loadRemappingsFile,
+  lex,
+  extractPragmaVersion,
+  extractSpdxLicense,
+} from '@vx3/solc-compiler';
+
+const files = discoverSources(['contracts'], process.cwd(), ['**/mocks/**']);
+const remappings = loadRemappingsFile(process.cwd());
+
+const resolver = new ImportResolver({
+  basePath: process.cwd(),
+  remappings,
+});
+const graph = resolver.resolveGraphMany(files);
+
+for (const [virtualPath, src] of graph) {
+  const pragma = extractPragmaVersion(src.tokens);
+  const license = extractSpdxLicense(src.content);
+  console.log(virtualPath, pragma, license);
+}
+```
+
+## Subpath Exports
+
+| Subpath | Contents |
+| --- | --- |
+| `@vx3/solc-compiler` | Full CJS / ESM bundle |
+| `@vx3/solc-compiler/compiler` | `VXCompiler`, `formatSizeReport`, EIP size constants |
+| `@vx3/solc-compiler/resolver` | `ImportResolver`, `discoverSources`, `loadRemappingsFile` |
+| `@vx3/solc-compiler/lexer` | `lex`, `extractPragmaVersion`, `extractSpdxLicense` |
+| `@vx3/solc-compiler/cache` | `BuildCache` |
+| `@vx3/solc-compiler/solc-manager` | `SolcVersionManager`, semver & pragma helpers |
+| `@vx3/solc-compiler/typegen` | `solTypeToTs`, `generateContractTypes`, `emitTypeDefinitions` |
+| `@vx3/solc-compiler/watcher` | `watchCompile` |
+| `@vx3/solc-compiler/config` | `loadVxcConfig` |
+
+In `vx3`, you can also load the `compiler` section from `vx.config.js` / `vx.config.json` via `loadCompilerConfig()` from `vx3/core/config`.
+
+## See also
+
+- [CLI & Configuration](/compiler/cli-and-config)
+- [Cache, Solc Versions & Typegen](/compiler/advanced)

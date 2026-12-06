@@ -5,6 +5,10 @@ description: Mint an NFT from the command line.
 
 # `vx3 nft mint`
 
+<Aside type="caution" title="Legacy CLI Command">
+  NFT minting in `vx3` is now focused on the **SDK (`vx.mintNFT()`)**, **API**, and **frontend components/hooks** (`<NFTMinter />`, `useNFTMinter`). See [Minting NFTs programmatically](/api/nft-minting) for the recommended API.
+</Aside>
+
 Mint an NFT: `vx3 nft mint <contractAddress> [--to <address>] [--id <tokenId>] [--uri <tokenURI>] [--fn <functionName>] [--rpc <url>] [--key <privateKey>] [--json]`. `mint` is the only subcommand.
 
 ```bash
@@ -15,7 +19,7 @@ vx3 nft mint 0xContractAddress \
   --rpc http://127.0.0.1:8545
 ```
 
-`--to` defaults to the signer's own address. `--rpc` / `--key` (short: `-r` / `-k`) behave as in [`vx3 pay`](/docs/commands/pay): the RPC falls back to `vx.config.json`, and the key falls back to `PRIVATE_KEY`.
+`--to` defaults to the signer's own address. `--rpc` / `--key` (short: `-r` / `-k`) behave as in [`vx3 pay`](/commands/pay): the RPC falls back to `vx.config.json`, and the key falls back to `PRIVATE_KEY`.
 
 ## Choosing the mint function
 
@@ -28,7 +32,7 @@ The default ABI covers common ERC-721 signatures, chosen from the flags you pass
 | `--id` and `--uri` | Error — the default ABI has no `(address,uint256,string)` overload. |
 | neither | Error — provide one of them. |
 
-Pass `--fn <name>` to call a custom function instead; `to`, then `--id` and `--uri` (when given) are passed as its arguments in that order. Custom ABIs are only available from the [SDK](/docs/api/nft-minting).
+Pass `--fn <name>` to call a custom function instead; `to`, then `--id` and `--uri` (when given) are passed as its arguments in that order. Custom ABIs are only available from the [SDK](/api/nft-minting).
 
 With `--json`, prints `{ "txHash", "blockNumber" }` (or `{ "error" }`).
 
@@ -39,6 +43,6 @@ With `--json`, prints `{ "txHash", "blockNumber" }` (or `{ "error" }`).
 
 ## See also
 
-- [Commands overview](/docs/commands)
-- [Minting NFTs programmatically](/docs/api/nft-minting) — the equivalent SDK call.
-- [`vx3 ipfs`](/docs/commands/ipfs) — fetch metadata behind an `ipfs://` URI.
+- [Commands overview](/commands)
+- [Minting NFTs programmatically](/api/nft-minting) — the equivalent SDK call.
+- [`vx3 ipfs`](/commands/ipfs) — fetch metadata behind an `ipfs://` URI.

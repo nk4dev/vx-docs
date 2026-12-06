@@ -1,0 +1,55 @@
+---
+title: キャッシュ・Solc 管理・型生成
+description: VXC のインクリメンタルビルドキャッシュ、pragma 対応 solc バージョン管理、TypeScript 型生成、EIP-170 サイズチェックの詳細。
+sidebar:
+  order: 4
+  label: キャッシュ・Solc・型生成
+---
+
+# キャッシュ・Solc 管理・型生成
+
+## インクリメンタルビルドキャッシュ (`BuildCache`)
+
+`--cache`（または `cache: true`）を有効にすると、VXC は以下から SHA-256 キャッシュキーを計算します：
+
+- 解決された `solc` バックエンドのバージョン
+- 正規化されたコンパイラ設定（`optimizer`、`evmVersion`、`viaIR`、`remappings`、`metadata`、`gasEstimates`、`storageLayout`、`sizeWarning`）
+- 依存グラフ内の全ソースの `[virtualPath, sha256(content)]` ペア
+
+キャッシュは `<basePath>/.vxc-cache/vxc-cache.json`（`cacheDir` で変更可）に保存されます。`--force`（または `force: true`）でキャッシュを無視して再コンパイルできます。
+
+## Pragma 対応 Solc バージョン管理 (`SolcVersionManager`)
+
+`solcVersion` に `'auto'` または semver 制約（例: `'0.8.24'`、`'^0.8.20'`）を指定した場合：
+
+1. まずローカルにインストールされた `solc` パッケージを確認します。
+2. 次にディスクキャッシュ（`VXC_SOLC_CACHE_DIR` または `~/.vxc/solc-cache`）を確認します。
+3. `compileAsync()` / CLI で該当バージョンが見つからない場合、`https://binaries.soliditylang.org/bin` から依存グラフ内の全 `pragma solidity` を満たす最新リリースを取得し、キャッシュに保存します。
+
+```ts
+import { SolcVersionManager, satisfiesAllPragmas } from '@vx3/solc-compiler/solc-manager';
+
+console.log(satisfiesAllPragmas('0.8.24', ['^0.8.20', '>=0.8.24 <0.8.30'])); // true
+
+const mgr = new SolcVersionManager();
+const { backend, version } = await mgr.resolve({ pragmas: ['^0.8.20'] });
+```
+
+## TypeScript ABI・型定義生成 (`typegen`)
+
+`--types`（または `emitTypes: true`）を指定すると、`<outDir>/types`（または `--types-out <dir>`）に `<ContractName>.ts` とバレル `index.ts` が生成されます：
+
+- `<Name>Abi`（`as const`）、`<Name>Bytecode`、`<Name>DeployedBytecode`
+- `<Name>ReadMethods`（`view` / `pure` 関数）および `<Name>WriteMethods`
+- `<Name>Events` および `<Name>Errors`
+- `<Name>Artifact`
+
+## 検証出力・コントラクトサイズチェック
+
+- **`--standard-json`**: Etherscan / Sourcify 等での検証に使える `<outDir>/standard-input.json`（Solidity Standard JSON Input）を出力します。
+- **EIP-170 サイズ警告**: 各アーティファクトに `sizes`（`bytecodeBytes`, `deployedBytecodeBytes`, `exceedsLimit`）が付与されます。`deployedBytecodeBytes > 24576` の場合、`code: 'EIP170_SIZE_LIMIT'` の警告が出力されます（`--no-size-warning` で抑制可能）。`--sizes` でサイズ一覧テーブルを表示できます。
+
+## 関連項目
+
+- [CLI と設定](/ja/compiler/cli-and-config)
+- [プログラマティック API](/ja/compiler/programmatic-api)

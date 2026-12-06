@@ -1,0 +1,58 @@
+---
+title: Compiler
+description: VXC (@vx3/solc-compiler) — Solidity compiler frontend with incremental cache, pragma-aware solc management, TypeScript typegen, and watch mode.
+sidebar:
+  order: 1
+  label: Overview
+  group:
+    label: Compiler
+---
+
+# VXC Solidity Compiler (`@vx3/solc-compiler`)
+
+<Aside type="caution" title="Beta — Not Yet Published to npm">
+  `@vx3/solc-compiler` is currently in **beta** and has **not been published to npm yet**. If you would like to try it, please clone the Git repository directly from [github.com/nk4dev/vx-solc](https://github.com/nk4dev/vx-solc).
+</Aside>
+
+VXC is the custom Solidity compiler frontend powering `vx3 compile`. It wraps the standard `solc` Standard JSON backend with a fast dependency-graph frontend and modern developer tooling.
+
+## Key Capabilities
+
+- **Multi-entry, Directory & Glob Compilation**: Compile a single `.sol` file, entire directories, or glob patterns (`contracts/**/*.sol`) with `--exclude` filtering.
+- **Hardened Lexer & Import Resolver**: Top-level brace-depth tracking, `remappings.txt` auto-loading, and logical virtual-path resolution for `node_modules` relative imports.
+- **Incremental Build Cache (`BuildCache`)**: SHA-256 content- and settings-addressed caching in `.vxc-cache/vxc-cache.json`.
+- **Pragma-Aware Solc Version Manager (`SolcVersionManager`)**: Automatically matches local or cached `solc` versions against `pragma solidity` constraints, or downloads from the official Solidity binary mirror.
+- **TypeScript ABI & Type Generation (`typegen`)**: Emits `as const` ABIs, read/write method interfaces, events, errors, and barrel `index.ts`.
+- **DX & Verification**: EIP-170 (24,576 B) runtime bytecode size warnings, `--sizes` report, `--gas-estimates`, `--storage-layout`, `standard-input.json` output, and `--watch` mode.
+
+## Trying the Beta (Clone from Git)
+
+Since `@vx3/solc-compiler` is not yet published to npm, clone the repository from GitHub and build it locally:
+
+```bash
+git clone https://github.com/nk4dev/vx-solc.git
+cd vx-solc
+bun install
+bun run build
+```
+
+You can also reference the GitHub repository directly in `package.json`:
+
+```bash
+bun add github:nk4dev/vx-solc
+# or: npm install github:nk4dev/vx-solc
+```
+
+## Topics
+
+| Page | Covers |
+| --- | --- |
+| [CLI & Configuration](/compiler/cli-and-config) | `vxc` / `vx3 compile` flags, directory/glob targets, `remappings.txt`, and `vx.config.js` `compiler` settings. |
+| [Programmatic API](/compiler/programmatic-api) | `VXCompiler`, `compileAsync()`, `ImportResolver`, `lex()`, `watchCompile()`, and subpath exports. |
+| [Cache, Solc Versions & Typegen](/compiler/advanced) | `BuildCache`, `SolcVersionManager`, TypeScript ABI generation, `standard-input.json`, and EIP-170 size checks. |
+
+## See also
+
+- [`vx3 compile` Command](/commands/compile) — CLI quick reference.
+- [Configuration (`vx.config.js`)](/vx-config) — Project-level RPC, IPFS, and compiler configuration.
+- [API Reference](/api) — `vx3` SDK programmatic APIs.

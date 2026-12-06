@@ -1,0 +1,110 @@
+---
+title: プログラマティック API
+description: VXCompiler、ImportResolver、lexer、watchCompile、およびサブパスエクスポートの TypeScript / JavaScript API。
+sidebar:
+  order: 3
+  label: プログラマティック API
+---
+
+# プログラマティック API
+
+`@vx3/solc-compiler` は CommonJS（`require`）と ESM（`import`）の両方に対応し、機能ごとのサブパスエクスポートを提供しています。
+
+## `VXCompiler`
+
+`compile()` は同期実行（ローカルまたはディスクキャッシュ済み `solc` を使用）、`compileAsync()` は `solcVersion` 指定時の自動ダウンロードにも対応します：
+
+```ts
+import { VXCompiler, formatSizeReport } from '@vx3/solc-compiler';
+
+const compiler = new VXCompiler();
+const result = await compiler.compileAsync({
+  entries: ['contracts'],
+  exclude: ['**/mocks/**'],
+  outDir: 'artifacts/vxc',
+  optimizer: { enabled: true, runs: 200 },
+  solcVersion: 'auto',
+  cache: true,
+  emitTypes: true,
+  emitStandardJson: true,
+  gasEstimates: true,
+  storageLayout: true,
+});
+
+if (result.errors.some((e) => e.severity === 'error')) {
+  throw new Error('Compilation failed');
+}
+
+console.log(formatSizeReport(result.artifacts));
+```
+
+## Watch モード (`watchCompile`)
+
+```ts
+import { VXCompiler, watchCompile } from '@vx3/solc-compiler';
+
+const compiler = new VXCompiler();
+const watcher = watchCompile(compiler, {
+  entries: ['contracts'],
+  outDir: 'artifacts/vxc',
+  cache: true,
+  debounceMs: 200,
+  onCompile(result, changedFile) {
+    console.log(`Compiled ${result.artifacts.length} contract(s)`, changedFile ?? '');
+  },
+  onError(err) {
+    console.error(err);
+  },
+});
+
+// 終了時: watcher.close();
+```
+
+## `ImportResolver`・`discoverSources`・`lex`
+
+```ts
+import {
+  ImportResolver,
+  discoverSources,
+  loadRemappingsFile,
+  lex,
+  extractPragmaVersion,
+  extractSpdxLicense,
+} from '@vx3/solc-compiler';
+
+const files = discoverSources(['contracts'], process.cwd(), ['**/mocks/**']);
+const remappings = loadRemappingsFile(process.cwd());
+
+const resolver = new ImportResolver({
+  basePath: process.cwd(),
+  remappings,
+});
+const graph = resolver.resolveGraphMany(files);
+
+for (const [virtualPath, src] of graph) {
+  const pragma = extractPragmaVersion(src.tokens);
+  const license = extractSpdxLicense(src.content);
+  console.log(virtualPath, pragma, license);
+}
+```
+
+## サブパスエクスポート
+
+| サブパス | 内容 |
+| --- | --- |
+| `@vx3/solc-compiler` | フル CJS / ESM バンドル |
+| `@vx3/solc-compiler/compiler` | `VXCompiler`、`formatSizeReport`、EIP サイズ定数 |
+| `@vx3/solc-compiler/resolver` | `ImportResolver`、`discoverSources`、`loadRemappingsFile` |
+| `@vx3/solc-compiler/lexer` | `lex`、`extractPragmaVersion`、`extractSpdxLicense` |
+| `@vx3/solc-compiler/cache` | `BuildCache` |
+| `@vx3/solc-compiler/solc-manager` | `SolcVersionManager`、semver / pragma ヘルパー |
+| `@vx3/solc-compiler/typegen` | `solTypeToTs`、`generateContractTypes`、`emitTypeDefinitions` |
+| `@vx3/solc-compiler/watcher` | `watchCompile` |
+| `@vx3/solc-compiler/config` | `loadVxcConfig` |
+
+`vx3` 側では `vx3/core/config` の `loadCompilerConfig()` を使って `vx.config.js` / `vx.config.json` の `compiler` セクションを読み込めます。
+
+## 関連項目
+
+- [CLI と設定](/ja/compiler/cli-and-config)
+- [キャッシュ・Solc 管理・型生成](/ja/compiler/advanced)

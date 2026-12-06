@@ -5,6 +5,10 @@ description: 独自コンパイラ VXC で Solidity をコンパイルします�
 
 # `vx3 compile`
 
+<Aside type="caution" title="ベータ版">
+  `@vx3/solc-compiler` は現在 **ベータ版** であり、**npm パッケージはまだ公開していません**。単体コンパイラを試す場合は [github.com/nk4dev/vx-solc](https://github.com/nk4dev/vx-solc) をクローンしてください。詳細は [コンパイラドキュメント](/ja/compiler) をご覧ください。
+</Aside>
+
 独自コンパイラ VXC を使って Solidity をコンパイルします: `vx3 compile <entry.sol> [options]`。
 
 ```bash
@@ -21,9 +25,25 @@ vx3 compile contracts/Token.sol \
 | `--optimize` | オフ | オプティマイザを有効にします。 |
 | `--runs <n>` | `200` | オプティマイザの runs 値。 |
 | `--evm <version>` | コンパイラのデフォルト | 対象の EVM バージョン（例: `cancun`）。 |
-| `--base <dir>` | カレントディレクトリ | import 解決の基準パス。 |
+| `--base <dir>` | カレントディレクトリ | import 解決の基準パス（`remappings.txt` も自動読み込み）。 |
+| `--via-ir` | オフ | Yul IR パイプライン経由でコンパイルします。 |
 | `--metadata` | オフ | Solidity のメタデータを出力します。 |
+| `-I, --include <dir>` | — | import 探索パスを追加します（複数指定可）。 |
 | `--remap k=v` | — | import リマッピングを追加します（`--remap k=v` または `--remap=k=v`、複数指定可）。 |
+| `--exclude <glob>` | — | 指定 glob に一致するファイルを除外します（複数指定可）。 |
+| `--solc <ver\|auto>` | ローカル `solc` | `solc` バージョン指定、または `auto` で pragma に自動適合。 |
+| `--cache` | オフ | インクリメンタルビルドキャッシュ（`.vxc-cache/vxc-cache.json`）を有効化。 |
+| `--force` | オフ | キャッシュを無視して強制再コンパイルします。 |
+| `--types` | オフ | TypeScript ABI・型定義を生成します。 |
+| `--types-out <dir>` | `<outDir>/types` | 生成する TypeScript 型定義の出力先。 |
+| `--gas-estimates` | オフ | アーティファクトにガス見積もりを含めます。 |
+| `--storage-layout` | オフ | アーティファクトにストレージレイアウトを含めます。 |
+| `--standard-json` | オフ | 検証用の `standard-input.json` を出力します。 |
+| `--sizes` | オフ | コントラクトサイズレポート（EIP-170）を表示します。 |
+| `--no-size-warning` | オフ | EIP-170（24 KB）サイズ警告を抑制します。 |
+| `-w, --watch` | オフ | `.sol` ファイルの変更を監視して自動再コンパイルします。 |
+| `--json` | オフ | コンパイル結果全体を JSON で出力します。 |
+| `--config <path>` | 自動検出 | `vx.config.js` / `vx.config.json` / `vxc.config.json` のパス。 |
 
 アーティファクト（`<Contract>.json` と `vxc.manifest.json`）は `--out` に書き出され、そのままデプロイに使用できます。警告は標準エラー出力に表示され、コンパイルエラーが 1 つでも報告されると、コマンドは終了コード `1` で終了します（エラー時はアーティファクトは書き出されません）。
 
@@ -40,8 +60,14 @@ vx3 compile contracts/Token.sol \
   "deployedBytecode": "0x6080...",
   "compiler": {
     "name": "vxc",
-    "backend": "0.8.38",
+    "backend": "0.8.30+commit.73712a01.Emscripten.clang",
     "pragma": "^0.8.20"
+  },
+  "sizes": {
+    "bytecodeBytes": 1240,
+    "deployedBytecodeBytes": 980,
+    "limitBytes": 24576,
+    "exceedsLimit": false
   },
   "metadata": "{...}"
 }
@@ -54,13 +80,13 @@ vx3 compile contracts/Token.sol \
   "compiler": "vxc",
   "generatedAt": "2026-11-05T...",
   "sources": ["contracts/Token.sol"],
-  "contracts": [{ "name": "Token", "source": "contracts/Token.sol" }]
+  "contracts": [{ "name": "Token", "source": "contracts/Token.sol", "artifact": "Token.json" }]
 }
 ```
 
 ## プログラマティック API
 
-TypeScript / JavaScript から直接利用することもできます。
+`@vx3/solc-compiler` を通じて TypeScript / JavaScript から直接利用することもできます。
 
 ```ts
 import { VXCompiler } from '@vx3/solc-compiler';
@@ -78,3 +104,4 @@ const { artifacts, errors, sources } = compiler.compile({
 ## 関連項目
 
 - [コマンドの概要](/ja/commands)
+- [コンパイラドキュメント](/ja/compiler) — `@vx3/solc-compiler` の詳細、インクリメンタルキャッシュ、pragma 対応 solc 管理、TypeScript 型生成のガイド。

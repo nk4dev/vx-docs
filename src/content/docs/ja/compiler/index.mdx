@@ -1,0 +1,58 @@
+---
+title: コンパイラ
+description: VXC (@vx3/solc-compiler) — インクリメンタルキャッシュ、pragma 対応 solc バージョン管理、TypeScript 型生成、watch モードを備えた Solidity コンパイラ。
+sidebar:
+  order: 1
+  label: 概要
+  group:
+    label: コンパイラ
+---
+
+# VXC Solidity コンパイラ (`@vx3/solc-compiler`)
+
+<Aside type="caution" title="ベータ版（npm パッケージ未公開）">
+  `@vx3/solc-compiler` は現在 **ベータ版** であり、**npm レジストリへはまだ公開していません**。試用する場合は、[github.com/nk4dev/vx-solc](https://github.com/nk4dev/vx-solc) の Git リポジトリを直接クローンしてご利用ください。
+</Aside>
+
+VXC は `vx3 compile` の基盤となる独自 Solidity コンパイラフロントエンドです。標準の `solc` Standard JSON バックエンドをラップし、高速な依存グラフ解析と開発者向け機能を提供します。
+
+## 主な機能
+
+- **複数ファイル・ディレクトリ・Glob 一括コンパイル**: 単一の `.sol` ファイル、ディレクトリ全体、または glob パターン（`contracts/**/*.sol`）を `--exclude` フィルタ付きでコンパイルします。
+- **堅牢な Lexer & Import Resolver**: トップレベルのブレース深度追跡、`remappings.txt` の自動読み込み、`node_modules` 内での相対インポートにおける論理仮想パス解決に対応しています。
+- **インクリメンタルビルドキャッシュ (`BuildCache`)**: ソース内容・設定・バックエンドバージョンの SHA-256 ハッシュによるキャッシュを `.vxc-cache/vxc-cache.json` に保存します。
+- **Pragma 対応 Solc バージョン管理 (`SolcVersionManager`)**: `pragma solidity` 制約に合うローカルまたはキャッシュ済み `solc` を自動選択し、必要に応じて公式ミラーからダウンロードします。
+- **TypeScript ABI・型自動生成 (`typegen`)**: `as const` ABI、Read/Write メソッド型、Events、Errors、およびバレル `index.ts` を出力します。
+- **DX・検証支援**: EIP-170（24,576 B）ランタイムサイズ警告、`--sizes` レポート、`--gas-estimates`、`--storage-layout`、`standard-input.json` 出力、`--watch` モードに対応しています。
+
+## ベータ版を試す（Git リポジトリをクローン）
+
+`@vx3/solc-compiler` はまだ npm に公開されていないため、GitHub リポジトリをクローンしてローカルでビルドしてください：
+
+```bash
+git clone https://github.com/nk4dev/vx-solc.git
+cd vx-solc
+bun install
+bun run build
+```
+
+`package.json` から直接 GitHub リポジトリを参照することもできます：
+
+```bash
+bun add github:nk4dev/vx-solc
+# または npm install github:nk4dev/vx-solc
+```
+
+## トピック
+
+| ページ | 内容 |
+| --- | --- |
+| [CLI と設定](/ja/compiler/cli-and-config) | `vxc` / `vx3 compile` のオプション一覧、ディレクトリ・glob 指定、`remappings.txt`、`vx.config.js` の `compiler` 設定。 |
+| [プログラマティック API](/ja/compiler/programmatic-api) | `VXCompiler`、`compileAsync()`、`ImportResolver`、`lex()`、`watchCompile()`、サブパスエクスポート。 |
+| [キャッシュ・Solc 管理・型生成](/ja/compiler/advanced) | `BuildCache`、`SolcVersionManager`、TypeScript 型生成、`standard-input.json`、EIP-170 サイズチェック。 |
+
+## 関連項目
+
+- [`vx3 compile` コマンド](/ja/commands/compile) — CLI クイックリファレンス。
+- [設定 (`vx.config.js`)](/ja/vx-config) — プロジェクト単位の RPC・IPFS・コンパイラ設定。
+- [API リファレンス](/ja/api) — `vx3` SDK のプログラマティック API。

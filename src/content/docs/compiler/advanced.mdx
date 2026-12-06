@@ -1,0 +1,55 @@
+---
+title: Cache, Solc Versions & Typegen
+description: Deep dive into VXC incremental build cache, pragma-aware solc version management, TypeScript typegen, and EIP-170 size checks.
+sidebar:
+  order: 4
+  label: Cache, Solc & Typegen
+---
+
+# Cache, Solc Versions & Typegen
+
+## Incremental Build Cache (`BuildCache`)
+
+When `--cache` (or `cache: true`) is enabled, VXC computes a SHA-256 key from:
+
+- The resolved `solc` backend version
+- Canonicalized compiler settings (`optimizer`, `evmVersion`, `viaIR`, `remappings`, `metadata`, `gasEstimates`, `storageLayout`, `sizeWarning`)
+- Sorted `[virtualPath, sha256(content)]` pairs for every source in the dependency graph
+
+Cached results are stored in `<basePath>/.vxc-cache/vxc-cache.json` (configurable via `cacheDir`). Pass `--force` (or `force: true`) to bypass the cache.
+
+## Pragma-Aware Solc Version Manager (`SolcVersionManager`)
+
+When `solcVersion` is `'auto'` or a semver constraint (e.g. `'0.8.24'` or `'^0.8.20'`):
+
+1. VXC checks the locally installed `solc` package first.
+2. Next, it checks the disk cache (`VXC_SOLC_CACHE_DIR` or `~/.vxc/solc-cache`).
+3. In `compileAsync()` / CLI, if no local or cached version satisfies all `pragma solidity` constraints in the graph, it downloads the highest matching release from `https://binaries.soliditylang.org/bin` and caches it atomically.
+
+```ts
+import { SolcVersionManager, satisfiesAllPragmas } from '@vx3/solc-compiler/solc-manager';
+
+console.log(satisfiesAllPragmas('0.8.24', ['^0.8.20', '>=0.8.24 <0.8.30'])); // true
+
+const mgr = new SolcVersionManager();
+const { backend, version } = await mgr.resolve({ pragmas: ['^0.8.20'] });
+```
+
+## TypeScript ABI & Type Generation (`typegen`)
+
+Passing `--types` (or `emitTypes: true`) generates `<ContractName>.ts` and a barrel `index.ts` in `<outDir>/types` (or `--types-out <dir>`):
+
+- `<Name>Abi` (`as const`), `<Name>Bytecode`, `<Name>DeployedBytecode`
+- `<Name>ReadMethods` (`view` / `pure` functions) and `<Name>WriteMethods`
+- `<Name>Events` and `<Name>Errors`
+- `<Name>Artifact`
+
+## Verification & Contract Size Checks
+
+- **`--standard-json`**: Writes `<outDir>/standard-input.json` (Solidity Standard JSON Input) for Etherscan / Sourcify verification.
+- **EIP-170 Size Warning**: Every compiled artifact includes `sizes` (`bytecodeBytes`, `deployedBytecodeBytes`, `exceedsLimit`). If `deployedBytecodeBytes > 24576`, VXC emits a warning with `code: 'EIP170_SIZE_LIMIT'` (suppressible via `--no-size-warning`). Pass `--sizes` to print a formatted size table.
+
+## See also
+
+- [CLI & Configuration](/compiler/cli-and-config)
+- [Programmatic API](/compiler/programmatic-api)

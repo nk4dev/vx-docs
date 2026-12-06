@@ -82,7 +82,8 @@ if (sidebarOn) {
       // 5: Commands
       // 6: Frontend Components (/components or /ja/components) - right under Commands
       // 7: API
-      // 8: Preview
+      // 8: Compiler (/compiler or /ja/compiler) - right under API
+      // 9: Preview
       // 100: Legal (at the very bottom!)
       const getItemWeight = (item: any) => {
         const href = (item.href || item.indexHref || "").toLowerCase();
@@ -95,7 +96,8 @@ if (sidebarOn) {
         if (href.includes("/commands") || label === "commands" || label === "コマンド") return 5;
         if (href.includes("components") || label.includes("components") || label.includes("コンポーネント") || label.includes("フロントエンド")) return 6;
         if (href.includes("/api") || label === "api" || label === "api リファレンス") return 7;
-        if (href.includes("/preview") || label === "preview" || label.includes("preview") || label.includes("テスト中") || label.includes("プレビュー")) return 8;
+        if (href.includes("/compiler") || label === "compiler" || label.includes("コンパイラ")) return 8;
+        if (href.includes("/preview") || label === "preview" || label.includes("preview") || label.includes("テスト中") || label.includes("プレビュー")) return 9;
         if (href.includes("/legal") || label === "legal" || label.includes("暗号資産") || label.includes("規制") || label.includes("法律")) return 100;
         return 50;
       };
@@ -111,6 +113,7 @@ if (sidebarOn) {
           if (item.href?.includes("/ja/skills") || item.label?.toLowerCase() === "skills" || item.label?.includes("スキル")) item.label = "Agent Skills";
           if (item.label === "commands") item.label = "コマンド";
           if (item.label === "api") item.label = "API リファレンス";
+          if (item.indexHref?.includes("/ja/compiler") || item.href?.includes("/ja/compiler") || item.label?.toLowerCase() === "compiler") item.label = "コンパイラ";
           if (item.label === "preview") item.label = "プレビュー機能";
           if (item.label === "legal") item.label = "暗号資産規制ガイド";
 
@@ -128,6 +131,7 @@ if (sidebarOn) {
           if (item.href?.includes("/skills") || item.label?.toLowerCase() === "skills") item.label = "Agent Skills";
           if (item.label === "commands") item.label = "Commands";
           if (item.label === "api") item.label = "API Reference";
+          if (item.indexHref?.includes("/compiler") || item.href?.includes("/compiler") || item.label?.toLowerCase() === "compiler") item.label = "Compiler";
           if (item.label === "preview") item.label = "Preview Features";
           if (item.label === "legal") item.label = "Crypto Regulations Guide";
         }
@@ -142,6 +146,20 @@ if (sidebarOn) {
               return 10;
             };
             item.children.sort((a: any, b: any) => getCompSubWeight(a) - getCompSubWeight(b));
+          }
+        }
+
+        if (item.type === "group" && (item.label?.includes("コンパイラ") || item.label?.toLowerCase().includes("compiler") || item.indexHref?.includes("compiler"))) {
+          if (item.children) {
+            const getCompilerSubWeight = (sub: any) => {
+              const href = (sub.href || sub.indexHref || "").toLowerCase();
+              if (href.endsWith("/compiler") || href.endsWith("/compiler/")) return 1;
+              if (href.includes("cli-and-config")) return 2;
+              if (href.includes("programmatic-api")) return 3;
+              if (href.includes("advanced")) return 4;
+              return 10;
+            };
+            item.children.sort((a: any, b: any) => getCompilerSubWeight(a) - getCompilerSubWeight(b));
           }
         }
 

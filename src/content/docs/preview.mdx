@@ -1,13 +1,17 @@
 ---
 title: Preview features
-description: Features under test on the features-preview branch — not yet in a published vx3 release.
+description: Features under test on the features-preview branch of vx3 and vx-solc v0.2.0 beta — not yet in a published npm release.
 ---
 
 # Preview features
 
-The features on this page are still being tested. They live on the [`features-preview`](https://github.com/nk4dev/vx/tree/features-preview) branch and are **not in the `vx3` package on npm** — the rest of these docs describes the published release. Flags, defaults and return values may change before release.
+<Aside type="caution" title="Beta / Preview">
+  The features on this page are still being tested. They live on the [`features-preview`](https://github.com/nk4dev/vx/tree/features-preview) branch of `nk4dev/vx` and the `master` branch of [`nk4dev/vx-solc`](https://github.com/nk4dev/vx-solc), and are **not in the published npm packages yet**. Flags, defaults, and APIs may change before release.
+</Aside>
 
 ## Trying the preview build
+
+### `vx3` SDK (`features-preview` branch)
 
 ```bash
 git clone https://github.com/nk4dev/vx
@@ -18,115 +22,108 @@ bun run build
 bun link        # exposes this build's `vx3` binary globally
 ```
 
-## One-step NFT minting — `vx3 mint nft`
-
-The released [`vx3 nft mint`](/commands/nft) needs a deployed contract, an RPC and a private key. In the preview, every one of those has a default, so on a local dev chain this is the whole flow:
+### `@vx3/solc-compiler` (`vx-solc` v0.2.0 beta)
 
 ```bash
-npx hardhat node     # any local dev chain
-
-vx3 mint nft         # deploys a collection on first use, mints #1 to you
+git clone https://github.com/nk4dev/vx-solc.git
+cd vx-solc
+bun install
+bun run build
 ```
 
-```text
-Deployed collection "VX Collection" (VXC) at 0x5FbDB2315678afecb367f032d93F642f64180aa3
-Saved to vx.nft.json — the next "vx3 mint nft" reuses it.
-Minted NFT #1
-  contract  0x5FbDB2315678afecb367f032d93F642f64180aa3
-  owner     0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-  tx        0x883e…8ebf (block 2)
-  network   chain 31337 via http://localhost:8545
-```
+---
 
-More examples:
+## 1. VXC Solidity Compiler v0.2.0 (Beta) & `vx3 compile`
 
-```bash
-vx3 mint nft --name "My NFT" --image https://example.com/a.png
-vx3 mint nft --to 0xRecipientAddress --uri ipfs://...
-vx3 mint nft 0xExistingContract --uri ipfs://...     # your own ERC-721
-```
+The custom Solidity compiler frontend (`@vx3/solc-compiler`) and its `vx3 compile` integration have been upgraded with:
 
-`vx3 nft mint` is the same command, and the contract address is now optional there too.
+- **Multi-entry, directory & glob compilation**: Compile entire directories or globs (`"contracts/**/*.sol"`) with `--exclude` filtering.
+- **Hardened lexer & resolver**: Top-level brace-depth tracking, automatic `remappings.txt` loading, and logical virtual-path preservation for relative imports inside `node_modules`.
+- **Incremental build cache (`--cache`, `--force`)**: SHA-256 content- and settings-addressed cache in `.vxc-cache/vxc-cache.json`.
+- **Pragma-aware `solc` version manager (`--solc auto`)**: Matches local or cached `solc` versions against `pragma solidity` constraints, or downloads from the official Solidity binary mirror.
+- **TypeScript ABI & type generation (`--types`, `--types-out`)**: Emits `as const` ABIs, `ReadMethods`, `WriteMethods`, `Events`, `Errors`, and barrel `index.ts`.
+- **DX & verification**: `--watch` mode, EIP-170 (24,576 B) size warnings + `--sizes` report, `--gas-estimates`, `--storage-layout`, `--standard-json` (`standard-input.json`), and `--json`.
 
-### What gets filled in
+See the [Compiler documentation](/compiler) for full CLI and programmatic API details.
 
-| Needed | Resolved from, in order |
-| --- | --- |
-| RPC | `--rpc`, then `vx.config.json`, then `http://localhost:8545` |
-| Signer | `--key`, then `PRIVATE_KEY` (environment, then `./.env`), then — on a local dev chain only — the node's first account |
-| Contract | the address argument, then `vx.nft.json` (one entry per chain ID), then a newly deployed collection |
+---
 
-A local dev chain means chain ID `31337` (Hardhat, Anvil) or `1337` (Ganache, `geth --dev`). On any other chain nothing is implicit: the node's account is never used, and a collection is only deployed when you pass `--deploy`, which costs gas.
+## 2. Direct RPC Mode for Payments
 
-### Options
+`usePayment()`, `<SendPayment />`, and `<Payment />` now support sending transactions directly to an EVM JSON-RPC node (`mode: 'rpc'`) or browser wallet (`mode: 'wallet'`) without running the local `vx3 api` helper server:
 
-| Flag | Description |
-| --- | --- |
-| `--to <address>` | Recipient. Defaults to the signer. |
-| `--uri <tokenURI>` | Metadata URI (`ipfs://...`, `https://...`). |
-| `--name`, `--description`, `--image <url>` | Metadata fields, inlined into a `data:application/json;base64,...` token URI. Cannot be combined with `--uri`. Nothing is uploaded to IPFS. |
-| `--id <tokenId>` | Token ID, for `mint(address,uint256)` contracts. |
-| `--fn <functionName>` | Mint function to call on a custom contract. |
-| `--abi <abi>` | Human-readable ABI string, JSON array, or path to an ABI JSON file. |
-| `--gas-limit`, `--max-fee-per-gas`, `--max-priority-fee-per-gas` | Optional gas limit and EIP-1559 fee overrides in gwei. |
-| `--deploy` | Deploy a new collection before minting. Cannot be combined with a contract address. |
-| `--collection-name`, `--collection-symbol` | Name and symbol for a newly deployed collection (default `VX Collection` / `VXC`). |
-| `-r`, `--rpc <url>` | RPC URL. |
-| `-k`, `--key <privateKey>` | Signing key. Prefer `PRIVATE_KEY`. |
-| `--json` | Print one JSON object: `txHash`, `blockNumber`, `tokenId`, `contractAddress`, `to`, `tokenURI`, `chainId`, `rpcUrl`, `deployed` (or `{ "error" }`). |
+```tsx
+import { SendPayment, usePayment } from 'vx3/react';
 
-### The bundled collection
-
-When no contract is given, `vx3` deploys `VXCollection`, a self-contained ERC-721 with metadata. Only the deployer can mint, and token IDs start at 1. It has not been audited — read `contracts/VXCollection.sol` before deploying it anywhere that matters.
-
-With your own contract address the mint function is chosen as in the released command (`--uri` → `safeMint(address,string)`, `--id` → `mint(address,uint256)`), so one of them is still required there.
-
-### Behavior changes from the released command
-
-- An unknown option or an extra argument is an error instead of being ignored.
-- If nothing answers at the RPC URL, the command fails immediately with a hint instead of retrying.
-- A reverted mint prints only the revert reason, e.g. `Mint failed: VXCollection: caller is not the owner`.
-- `PRIVATE_KEY` is also read from `./.env`. (`vx3 pay` still reads the environment only.)
-
-## SDK: `quickMint()`, `deployNFT()`, `buildTokenURI()`
-
-`quickMint()` is what `vx3 mint nft` runs, with the same defaults:
-
-```ts
-import { quickMint } from 'vx3';
-
-const { tokenId, contractAddress, txHash, deployed } = await quickMint({
-  metadata: { name: 'My NFT', image: 'https://example.com/a.png' },
+// Direct RPC mode (e.g. local Hardhat / Anvil on http://localhost:8545)
+const { pay, state } = usePayment();
+await pay({
+  to: '0xRecipientAddress',
+  amount: '0.01',
+  mode: 'rpc',
+  rpcUrl: 'http://localhost:8545',
 });
 ```
 
-| Option | Type | Description |
-| --- | --- | --- |
-| `contractAddress` | `string` | Existing ERC-721. Omit to use, or deploy, the project's collection. |
-| `to` | `string` | Recipient. Defaults to the signer. |
-| `tokenURI` | `string` | Metadata URI. |
-| `metadata` | `{ name?, description?, image? }` | Inlined as a `data:` URI when `tokenURI` is not given. |
-| `tokenId`, `functionName`, `abi` | | As in [`mintNFT()`](/api/nft-minting). |
-| `rpcUrl`, `privateKey` | `string` | Override the defaults in the table above. |
-| `signer` | `Signer` | Optional ethers `Signer` in place of `privateKey`. |
-| `gasLimit`, `maxFeePerGas`, `maxPriorityFeePerGas` | `number \| string` | Optional gas overrides (gwei strings for fee fields). |
-| `deploy` | `boolean` | Deploy a new collection. Required off a local dev chain when the project has none. |
-| `collectionName`, `collectionSymbol` | `string` | For a newly deployed collection. |
-| `cwd` | `string` | Directory holding `vx.config.json`, `vx.nft.json` and `.env`. Defaults to the current directory. |
+---
 
-It resolves with the [`mintNFT()`](/api/nft-minting) result plus `contractAddress`, `tokenURI`, `rpcUrl`, `chainId`, and `deployed` when this call deployed a collection.
+## 3. React `useNFTMinter` Hook & Updated `<NFTMinter />`
 
-The pieces are exported separately:
+`vx3/react` now exports `useNFTMinter` alongside `<NFTMinter />`, supporting `'wallet'`, `'rpc'`, and `'api'` modes:
 
-- `deployNFT({ rpcUrl, privateKey, name?, symbol? })` deploys the bundled collection and resolves with `{ contractAddress, txHash, name, symbol }`.
-- `buildTokenURI({ name?, description?, image? })` returns the `data:` URI.
-- `mintNFT()` accepts a `signer` in place of `privateKey`, and its result gains `to` and `tokenId` (read from the ERC-721 `Transfer` event).
+```tsx
+import { useNFTMinter } from 'vx3/react';
+
+const { mint, status, txHash, error } = useNFTMinter();
+await mint({
+  mode: 'wallet',
+  contractAddress: '0x...',
+  tokenURI: 'ipfs://...',
+});
+```
+
+> **Note**: NFT minting is supported via the API, SDK (`mintNFT()`), and frontend components/hooks only. CLI NFT minting is discontinued.
+
+---
+
+## 4. `vx.config.js` & `compiler` Config Section
+
+`vx3` now supports JavaScript configuration (`vx.config.js`, generated by default in React/Vue templates) in addition to `vx.config.json`. You can also include a `compiler` section alongside `endpoints` so `vx3 compile` runs with zero positional arguments:
+
+```js
+module.exports = {
+  endpoints: [
+    { host: 'localhost', port: 8545, protocol: 'http', type: 'rpc' },
+  ],
+  compiler: {
+    entries: ['contracts'],
+    cache: true,
+    emitTypes: true,
+    solcVersion: 'auto',
+  },
+};
+```
+
+The `compiler` section can also be read programmatically via `loadCompilerConfig()` from `vx3/core/config`.
+
+---
+
+## 5. Lightweight CLI & Direct JSON-RPC Client
+
+- Reduced runtime dependencies in CLI argument parsing and `vx.data` helpers (`getBlockNumber`, `getBalance`, `getGasFees`) using a lightweight JSON-RPC client.
+
+---
 
 ## Feedback
 
-Report problems with preview features at [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues), and mention the `features-preview` branch.
+Report issues with preview features at:
+- [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues) (mention the `features-preview` branch)
+- [github.com/nk4dev/vx-solc/issues](https://github.com/nk4dev/vx-solc/issues) (for `@vx3/solc-compiler` beta)
 
 ## See also
 
-- [`vx3 nft mint`](/commands/nft) — the released command.
-- [Minting NFTs programmatically](/api/nft-minting) — the released `mintNFT()`.
+- [Compiler](/compiler) — Full `@vx3/solc-compiler` documentation.
+- [Configuration (`vx.config.js`)](/vx-config) — RPC, IPFS, and config resolution order.
+- [Frontend Components](/components) — React & Vue 3 Web3 components.
+- [React Components & Hooks](/api/react-components) — Payment & wallet hooks reference.
+- [NFT Minting API](/api/nft-minting) — SDK `mintNFT()` reference.
