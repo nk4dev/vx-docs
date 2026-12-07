@@ -1,0 +1,67 @@
+---
+title: NFT Minting
+description: Mint ERC-721 NFTs via React/Vue UI components, TypeScript SDK (vx.mintNFT), and IPFS metadata.
+sidebar:
+  order: 2
+  label: NFT Minting
+---
+
+`vx3` supports NFT minting from both frontend UI components (`vx3/react`, `vx3/vue`) and backend TypeScript (`vx.mintNFT()`).
+
+## Frontend Minting (`<NFTMinter />` & `useNFTMinter`)
+
+Use `<NFTMinter />` from `vx3/react` (or `vx3/vue`) to render a minting card with quantity stepper and automatic total ETH calculation:
+
+```tsx
+import { NFTMinter } from 'vx3/react';
+
+export function MintCard() {
+  return (
+    <NFTMinter
+      title="Genesis Pass"
+      contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+      priceEth="0.05"
+      mode="wallet"
+      onMintSuccess={({ txHash, quantity }) => console.log(`Minted ${quantity}:`, txHash)}
+      onMintError={(err) => console.error('Mint failed:', err)}
+    />
+  );
+}
+```
+
+- **`mode`**: `'wallet'` (browser wallet via `window.ethereum`), `'rpc'` (direct JSON-RPC using `accounts[0]`), or `'api'` (POST to `/api/nft/mint`).
+- **`data`**: Defaults to `'0x1249c58b'` (`mint()`); pass a custom selector if your contract uses another mint function.
+
+For custom UIs, call `useNFTMinter()` directly from `vx3/react`.
+
+## Programmatic Backend Minting (`vx.mintNFT`)
+
+```ts
+import vx from 'vx3';
+
+const { txHash, receipt } = await vx.mintNFT({
+  rpcUrl: 'http://127.0.0.1:8545',
+  privateKey: process.env.PRIVATE_KEY!,
+  contractAddress: '0xContractAddress',
+  to: '0xRecipientAddress',
+  tokenURI: 'ipfs://...',
+});
+```
+
+- Passing `tokenURI` only calls `safeMint(address,string)`; passing `tokenId` only calls `mint(address,uint256)`.
+- Before sending a transaction, `vx.mintNFT()` checks that `contractAddress` holds contract code on the target network and rejects if none is found.
+
+## IPFS Metadata
+
+Fetch token metadata stored on IPFS using [`vx3 ipfs`](/commands/ipfs):
+
+```bash
+vx3 ipfs fetch <cid>
+```
+
+## See also
+
+- [NFT minting API reference](/api/nft-minting) — full `vx.mintNFT()` options and ABI overrides.
+- [React Components](/components/react) — `<NFTMinter />` props and Tailwind custom UI.
+- [`vx3 nft mint`](/commands/nft) — legacy CLI minting command.
+- [Build a Sample Web App](/guides/sample-dapp) — full-stack Hardhat + React/Vue minting walkthrough.

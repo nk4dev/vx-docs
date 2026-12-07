@@ -1,0 +1,166 @@
+---
+title: ローカル RPC と MetaMask 連携
+description: ローカルの Hardhat / Anvil RPC ノードに MetaMask を接続し、ダミー残高で vx3 の決済・NFT ミントをテストする手順。
+sidebar:
+  order: 3
+  label: ローカル RPC と MetaMask
+---
+
+<Aside type="danger" title="テスト専用の秘密鍵・ニーモニック">
+  Hardhat / Anvil のデフォルト秘密鍵およびニーモニック（<code>test test test test test test test test test test test junk</code>）は公開情報です。これらのアドレスに<strong>実際の資金を送金したり、パブリックネットワークで使用したりしないでください</strong>。
+</Aside>
+
+ローカル開発時に **MetaMask** をローカルの EVM RPC ノード（Hardhat または Anvil）へ接続すると、実際のガス代を消費せずにダミー残高を使って `vx3` の決済（`<SendPayment />`）や NFT ミント（`<NFTMinter />`）をテストできます。
+
+## ステップ 1: ローカル EVM RPC ノードを起動する
+
+`vx3 api` はローカルのヘルパー HTTP プロキシであり、EVM 自体は実行**しません**。`http://127.0.0.1:8545` で Hardhat または Anvil を起動してください。
+
+- **Hardhat**（`vx3 setup hardhat` を使用）:
+  ```bash
+  vx3 setup hardhat
+  bun install
+  bun run hh:node
+  ```
+- **Anvil**（Foundry）:
+  ```bash
+  anvil
+  ```
+
+どちらも `http://127.0.0.1:8545`（Chain ID: **`31337`** / `0x7a69`）で待ち受け、決定的な 20 個のアカウントにそれぞれ **`10,000 ETH`** のダミー残高を付与します。
+
+続いて、`vx3` が `http://localhost:8545` を参照するように `vx.config.json` を初期化します：
+
+```bash
+vx3 rpc init
+vx3 rpc list
+```
+
+## ステップ 2: MetaMask にローカル RPC ネットワークを追加する
+
+MetaMask のネットワーク選択メニュー → **カスタムネットワークを追加** から以下を入力します：
+
+| 項目 | 設定値 |
+| --- | --- |
+| **ネットワーク名** | `Localhost 8545 (Hardhat / Anvil)` |
+| **RPC URL** | `http://127.0.0.1:8545` |
+| **チェーン ID** | `31337` |
+| **通貨記号** | `ETH` |
+
+プログラムから EIP-1193（`wallet_addEthereumChain`）で追加することもできます：
+
+```ts
+await window.ethereum.request({
+  method: 'wallet_addEthereumChain',
+  params: [
+    {
+      chainId: '0x7a69', // 31337
+      chainName: 'Localhost 8545 (Hardhat / Anvil)',
+      rpcUrls: ['http://127.0.0.1:8545'],
+      nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    },
+  ],
+});
+```
+
+## ステップ 3: ダミー残高付きアカウントのインポートと残高設定
+
+1. MetaMask の**アカウント選択** → **アカウントまたはハードウェアウォレットを追加** → **アカウントをインポート** を開きます。
+2. 以下のローカルテスト用秘密鍵を貼り付けます（Hardhat / Anvil では最初から **`10,000 ETH`** が付与されています）：
+
+| アカウント | アドレス | 秘密鍵（テスト専用） |
+| --- | --- | --- |
+| `(0)` | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` | `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80` |
+| `(1)` | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8` | `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d` |
+| `(2)` | `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC` | `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a` |
+
+### 任意のダミー残高を設定する
+
+デバッグ用に任意のアドレスへ残高を設定したい場合は、`hardhat_setBalance`（Hardhat）または `anvil_setBalance`（Anvil）に 16 進数の wei 値を渡します（例: `100 ETH` = `0x56bc75e2d63100000`）：
+
+```bash
+# Hardhat
+curl -X POST http://127.0.0.1:8545 \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"hardhat_setBalance","params":["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","0x56bc75e2d63100000"],"id":1}'
+
+# Anvil
+curl -X POST http://127.0.0.1:8545 \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"anvil_setBalance","params":["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","0x56bc75e2d63100000"],"id":1}'
+```
+
+## ステップ 4: VX3 で決済をテストする（`ConnectWallet` + `SendPayment`）
+
+`mode="wallet"` を指定すると、MetaMask で選択中のアカウント（インポートした Account `#0`）から、受取先（例: Account `#1` `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`）へダミー ETH を送金できます：
+
+```tsx
+import { ConnectWallet, SendPayment, GasTracker } from 'vx3/react';
+
+export function LocalWalletDemo() {
+  return (
+    <div className="flex flex-col gap-6 p-6">
+      <ConnectWallet />
+      <GasTracker rpcUrl="http://127.0.0.1:8545" />
+      <SendPayment
+        to="0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+        amount="0.05"
+        mode="wallet"
+        onSuccess={(res) => console.log('送金確定:', res.txHash)}
+      />
+    </div>
+  );
+}
+```
+
+送金後の残高は SDK または [`vx3 dash`](/ja/commands/dashboard) で確認できます：
+
+```ts
+import vx from 'vx3';
+
+const balance = await vx.getBalance(
+  'http://127.0.0.1:8545',
+  '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
+);
+console.log('受取側の残高 (ETH):', balance);
+```
+
+## ステップ 5: VX3 で NFT ミントをテストする（`NFTMinter`）
+
+ローカルノードにコントラクトをデプロイ（例: `bun run hh:deploy`）し、デプロイされたコントラクトアドレスを `<NFTMinter />` に渡します：
+
+```tsx
+import { NFTMinter } from 'vx3/react';
+
+export function LocalMintDemo() {
+  return (
+    <NFTMinter
+      title="Local Test Pass"
+      contractAddress="0x5FbDB2315678afecb367f032d93F642f64180aa3"
+      priceEth="0.05"
+      mode="wallet"
+      onMintSuccess={({ txHash, quantity }) => console.log(`ミント完了 (${quantity}件):`, txHash)}
+    />
+  );
+}
+```
+
+- `data` の既定値は `'0x1249c58b'`（`mint()`）です。別の関数シグネチャを使う場合は `data` に calldata を指定してください。
+- `mode="wallet"` は MetaMask 経由で署名し、`mode="rpc"` は MetaMask を介さずローカル RPC ノードの `eth_accounts` 先頭アカウント（`accounts[0]`）から直接送信します。
+
+## トラブルシューティング
+
+- **Hardhat / Anvil 再起動後に nonce エラーが出る**: ローカルノードを再起動すると nonce が `0` に戻るため、MetaMask 側のキャッシュと食い違うことがあります。MetaMask の **設定** → **高度な設定** → **アクティビティタブのデータを消去** を実行してください。
+- **`vx3 api` とポート `8545` が競合する**: Hardhat / Anvil が `8545` を使用している場合は、`vx3 api` を別ポートで起動します：
+  ```bash
+  vx3 api --port 8600 --allow-origin http://localhost:5173
+  ```
+- **MetaMask 上で残高が `0 ETH` になる**: MetaMask のネットワークが **Localhost 8545**（Chain ID `31337`）に切り替わっているか、ローカル RPC ノードが起動しているかを確認してください。
+
+## 関連項目
+
+- [`vx3 rpc`](/ja/commands/rpc) — `vx.config.json` のエンドポイント設定。
+- [`vx3 pay`](/ja/commands/pay) — CLI からの送金コマンド。
+- [React コンポーネント](/ja/components/react) — `<ConnectWallet />`、`<SendPayment />`、`<NFTMinter />` の使い方。
+- [React コンポーネントとフック](/ja/api/react-components) — `rpc` / `wallet` / `api` モードの仕様。
+- [`vx3 api`](/ja/commands/api-server) — ローカルヘルパー API プロキシと開発用アカウント。

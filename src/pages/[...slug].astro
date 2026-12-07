@@ -5,7 +5,6 @@ import {
   getDocsStaticPaths,
   getDocsPage,
   getRouteFlags,
-  getSidebar,
   getPrevNext,
   getBreadcrumbs,
   getEditUrl,
@@ -13,6 +12,7 @@ import {
   getTOC,
   stripBase,
 } from "@cloudflare/nimbus-docs/runtime";
+import { getVxSidebar } from "../config/sidebar";
 import { components } from "../components";
 
 export const getStaticPaths = getDocsStaticPaths;
@@ -26,162 +26,7 @@ const isJa = currentSlug === "/ja" || currentSlug.startsWith("/ja/");
 
 const { sidebar: sidebarOn, tableOfContents: tocOn } = await getRouteFlags(entry);
 
-let sidebar: any = false;
-if (sidebarOn) {
-  sidebar = await getSidebar(currentSlug, {
-    collection: entry.collection,
-    transform: ({ tree }) => {
-      let items: any[] = [];
-      if (isJa) {
-        const jaGroup = tree.find(
-          (item: any) =>
-            item.type === "group" &&
-            (item.label?.toLowerCase() === "ja" ||
-              item.label === "はじめに" ||
-              item.indexHref?.includes("/ja") ||
-              item._prefix?.includes("/ja")),
-        );
-        if (jaGroup && jaGroup.type === "group" && jaGroup.children) {
-          items = [...jaGroup.children];
-          if (jaGroup.indexHref && !items.some((i: any) => (i.href || i.indexHref) === jaGroup.indexHref)) {
-            items.unshift({
-              type: "link",
-              label: "はじめに",
-              href: jaGroup.indexHref,
-              isCurrent: currentSlug === jaGroup.indexHref,
-              order: 1,
-            });
-          }
-        } else {
-          items = tree.filter((item: any) => {
-            const href = item.href || item.indexHref || "";
-            return href.includes("/ja");
-          });
-        }
-      } else {
-        items = tree.filter((item: any) => {
-          if (
-            item.type === "group" &&
-            (item.label?.toLowerCase() === "ja" ||
-              item.label === "はじめに" ||
-              item.indexHref?.includes("/ja") ||
-              item._prefix?.includes("/ja"))
-          ) {
-            return false;
-          }
-          const href = item.href || item.indexHref || "";
-          return !href.includes("/ja");
-        });
-      }
-
-      // Weight-based sorting:
-      // 1: Introduction (/intro or /ja/intro)
-      // 2: Getting Started (/getting-started or /ja/getting-started)
-      // 3: Agent Skills (/skills or /ja/skills)
-      // 4: Why vx3? (/why-vx3 or /ja/why-vx3)
-      // 5: Commands
-      // 6: Frontend Components (/components or /ja/components) - right under Commands
-      // 7: API
-      // 8: Compiler (/compiler or /ja/compiler) - right under API
-      // 9: Preview
-      // 100: Legal (at the very bottom!)
-      const getItemWeight = (item: any) => {
-        const href = (item.href || item.indexHref || "").toLowerCase();
-        const label = (item.label || "").toLowerCase();
-
-        if (href.includes("/intro") || label === "introduction" || label === "はじめに") return 1;
-        if (href.includes("getting-started") || label.includes("getting started") || label.includes("はじめかた")) return 2;
-        if (href.includes("skills") || label.includes("skills") || label.includes("スキル")) return 3;
-        if (href.includes("why-vx3") || label.includes("why vx3") || label.includes("なぜ vx3") || label.includes("なぜ")) return 4;
-        if (href.includes("/commands") || label === "commands" || label === "コマンド") return 5;
-        if (href.includes("components") || label.includes("components") || label.includes("コンポーネント") || label.includes("フロントエンド")) return 6;
-        if (href.includes("/api") || label === "api" || label === "api リファレンス") return 7;
-        if (href.includes("/compiler") || label === "compiler" || label.includes("コンパイラ")) return 8;
-        if (href.includes("/preview") || label === "preview" || label.includes("preview") || label.includes("テスト中") || label.includes("プレビュー")) return 9;
-        if (href.includes("/legal") || label === "legal" || label.includes("暗号資産") || label.includes("規制") || label.includes("法律")) return 100;
-        return 50;
-      };
-
-      items.sort((a, b) => getItemWeight(a) - getItemWeight(b));
-
-      // Format labels and sort inner children of Legal
-      for (const item of items) {
-        if (isJa) {
-          if (item.href?.includes("/ja/intro")) item.label = "はじめに";
-          if (item.href?.includes("/ja/getting-started")) item.label = "はじめかた";
-          if (item.href?.includes("/ja/components") || item.label?.toLowerCase() === "components" || item.label?.includes("コンポーネント") || item.label?.includes("フロントエンド")) item.label = "フロントエンド";
-          if (item.href?.includes("/ja/skills") || item.label?.toLowerCase() === "skills" || item.label?.includes("スキル")) item.label = "Agent Skills";
-          if (item.label === "commands") item.label = "コマンド";
-          if (item.label === "api") item.label = "API リファレンス";
-          if (item.indexHref?.includes("/ja/compiler") || item.href?.includes("/ja/compiler") || item.label?.toLowerCase() === "compiler") item.label = "コンパイラ";
-          if (item.label === "preview") item.label = "プレビュー機能";
-          if (item.label === "legal") item.label = "暗号資産規制ガイド";
-
-          if (item.type === "group" && item.children) {
-            for (const sub of item.children) {
-              if (sub.label === "Overview") {
-                sub.label = "概要";
-              }
-            }
-          }
-        } else {
-          if (item.href?.includes("/intro")) item.label = "Introduction";
-          if (item.href?.includes("/getting-started")) item.label = "Getting Started";
-          if (item.href?.includes("/components") || item.label?.toLowerCase() === "components") item.label = "Frontend Components";
-          if (item.href?.includes("/skills") || item.label?.toLowerCase() === "skills") item.label = "Agent Skills";
-          if (item.label === "commands") item.label = "Commands";
-          if (item.label === "api") item.label = "API Reference";
-          if (item.indexHref?.includes("/compiler") || item.href?.includes("/compiler") || item.label?.toLowerCase() === "compiler") item.label = "Compiler";
-          if (item.label === "preview") item.label = "Preview Features";
-          if (item.label === "legal") item.label = "Crypto Regulations Guide";
-        }
-
-        if (item.type === "group" && (item.label?.includes("フロントエンド") || item.label?.toLowerCase().includes("components") || item.indexHref?.includes("components"))) {
-          if (item.children) {
-            const getCompSubWeight = (sub: any) => {
-              const href = (sub.href || sub.indexHref || "").toLowerCase();
-              if (href.endsWith("/components") || href.endsWith("/components/")) return 1;
-              if (href.includes("react")) return 2;
-              if (href.includes("vue")) return 3;
-              return 10;
-            };
-            item.children.sort((a: any, b: any) => getCompSubWeight(a) - getCompSubWeight(b));
-          }
-        }
-
-        if (item.type === "group" && (item.label?.includes("コンパイラ") || item.label?.toLowerCase().includes("compiler") || item.indexHref?.includes("compiler"))) {
-          if (item.children) {
-            const getCompilerSubWeight = (sub: any) => {
-              const href = (sub.href || sub.indexHref || "").toLowerCase();
-              if (href.endsWith("/compiler") || href.endsWith("/compiler/")) return 1;
-              if (href.includes("cli-and-config")) return 2;
-              if (href.includes("programmatic-api")) return 3;
-              if (href.includes("advanced")) return 4;
-              return 10;
-            };
-            item.children.sort((a: any, b: any) => getCompilerSubWeight(a) - getCompilerSubWeight(b));
-          }
-        }
-
-        if (item.type === "group" && (item.label?.includes("規制") || item.label?.includes("Regulation") || item.label === "legal" || item.label?.includes("Legal"))) {
-          if (item.children) {
-            const getSubWeight = (sub: any) => {
-              const href = (sub.href || sub.indexHref || "").toLowerCase();
-              if (href.endsWith("/legal") || href.endsWith("/legal/")) return 1;
-              if (href.includes("japan")) return 2;
-              if (href.includes("eu")) return 3;
-              if (href.includes("us")) return 4;
-              return 10;
-            };
-            item.children.sort((a: any, b: any) => getSubWeight(a) - getSubWeight(b));
-          }
-        }
-      }
-
-      return items;
-    },
-  });
-}
+const sidebar = sidebarOn ? getVxSidebar(isJa ? "ja" : "en", currentSlug) : false;
 const prevNext = await getPrevNext(currentSlug, {
   sidebarTree: sidebar === false ? [] : sidebar,
   overrides: { prev: entry.data.prev, next: entry.data.next },

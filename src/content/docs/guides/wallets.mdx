@@ -1,0 +1,51 @@
+---
+title: Wallet Integration
+description: Connect browser wallets (MetaMask / EIP-1193), manage local RPC test accounts, and handle server-side signing safely.
+sidebar:
+  order: 4
+  label: Wallet Integration
+---
+
+`vx3` handles browser wallet connections via EIP-1193 (`window.ethereum`) and keeps server-side private keys isolated from the frontend.
+
+## Browser Wallet Connection (`<ConnectWallet />` & `useWallet`)
+
+Import `<ConnectWallet />` or `useWallet()` from `vx3/react` (or `vx3/vue`):
+
+```tsx
+import { ConnectWallet, useWallet } from 'vx3/react';
+
+export function HeaderWallet() {
+  const { address, chainId } = useWallet();
+
+  return (
+    <div className="flex items-center gap-3">
+      <ConnectWallet onConnect={(addr, id) => console.log(addr, id)} />
+      {address && <span className="text-xs font-mono">Chain: {chainId}</span>}
+    </div>
+  );
+}
+```
+
+`useWallet()` automatically checks `eth_accounts` on mount, requests connection via `eth_requestAccounts`, and subscribes to `accountsChanged` and `chainChanged` events.
+
+## Local RPC & MetaMask Testing
+
+When testing against a local Hardhat or Anvil node (`http://127.0.0.1:8545`, Chain ID `31337` / `0x7a69`):
+
+- Add the local network to MetaMask and import one of the deterministic test accounts (e.g. Account `#0`: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`, pre-funded with `10,000 ETH`).
+- If you restart the local node, clear MetaMask's activity tab data so cached nonces reset to `0`.
+- Follow the full walkthrough in [Local RPC & MetaMask](/local-rpc-metamask).
+
+## Server-Side Signing Safety
+
+- Never pass private keys from browser clients to backend endpoints.
+- `vx3 pay` and `vx3 api` read `PRIVATE_KEY` from server-side environment variables.
+- When calling `POST /api/pay` from a frontend dev server, start `vx3 api` with `--allow-origin <your-origin>`.
+
+## See also
+
+- [Local RPC & MetaMask](/local-rpc-metamask) — step-by-step MetaMask setup for local nodes.
+- [React Components](/components/react) — `<ConnectWallet />` and `useWallet` Tailwind examples.
+- [React components & hooks](/api/react-components) — `useWallet()` return values and types.
+- [`vx3 api`](/commands/api-server) — local helper API server and origin restrictions.

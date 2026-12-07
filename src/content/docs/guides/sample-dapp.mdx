@@ -1,0 +1,225 @@
+---
+title: Build a Sample Web App
+description: End-to-end hands-on tutorial to initialize a vx3 project, deploy a Hardhat contract, build a React or Vue 3 UI, and test ETH payments and NFT minting locally.
+sidebar:
+  order: 5
+  label: Build a Sample Web App
+---
+
+This hands-on guide walks you through building a complete full-stack Web3 application from scratch: scaffolding a frontend, adding Hardhat contracts, deploying to a local EVM node, and testing ETH payments and NFT minting in the browser.
+
+## What You Will Build
+
+```text
+┌─────────────────────────────────────────────────────────────────┐
+│                Vite + React / Vue 3 Frontend                    │
+│  • ConnectWallet   • GasTracker   • SendPayment   • NFTMinter   │
+└───────────────────────────────┬─────────────────────────────────┘
+                                │ JSON-RPC (http://127.0.0.1:8545)
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│             Local Hardhat Node (Chain ID: 31337)                │
+│  • 20 pre-funded accounts (10,000 ETH each)                     │
+│  • Deployed smart contract from `bun run hh:deploy`             │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Step 1: Initialize the Project & Dependencies
+
+Scaffold a new Vite + TypeScript frontend using `vx3 create` (use `--template vue` for Vue 3):
+
+```bash
+vx3 create vx-sample-dapp --template react
+cd vx-sample-dapp
+```
+
+Add Hardhat contract tooling and install dependencies with Bun:
+
+```bash
+vx3 setup hardhat
+bun install
+```
+
+Verify that `vx.config.js` (or `vx.config.json`) points to `http://localhost:8545`:
+
+```bash
+vx3 rpc list
+# Expected: http://localhost:8545
+```
+
+If no config exists yet, run `vx3 rpc init`.
+
+## Step 2: Compile & Deploy to the Local Node
+
+Start the local Hardhat EVM node in **Terminal 1**:
+
+```bash
+bun run hh:node
+```
+
+Hardhat listens on `http://127.0.0.1:8545` (Chain ID `31337`) and prints 20 pre-funded accounts (`10,000 ETH` each):
+- **Account `#0` (Sender in `mode="rpc"`)**: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
+- **Account `#1` (Test Recipient)**: `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`
+
+In **Terminal 2**, compile and deploy the contract:
+
+```bash
+vx3 compile
+# or: bun run hh:compile
+bun run hh:deploy
+```
+
+Copy the deployed contract address printed by `hh:deploy` (for example, `0x5FbDB2315678afecb367f032d93F642f64180aa3`).
+
+> **Note:** `<NFTMinter />` calls `mint()` (`0x1249c58b`) by default and attaches `priceEth * quantity` as `value`. If your contract uses a different mint function selector, pass it via the `data` prop on React `<NFTMinter />`.
+
+## Step 3: Build the Payment + Mint UI
+
+Replace your main app component with an integrated dashboard that supports switching between **`mode="rpc"`** (no MetaMask required — sends directly from `accounts[0]`) and **`mode="wallet"`** (signs via MetaMask).
+
+### React (`src/App.tsx`)
+
+```tsx
+import { useState } from 'react';
+import {
+  ConnectWallet,
+  GasTracker,
+  SendPayment,
+  NFTMinter,
+} from 'vx3/react';
+
+const LOCAL_RPC = 'http://127.0.0.1:8545';
+const RECIPIENT = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'; // Account #1
+const CONTRACT = '0x5FbDB2315678afecb367f032d93F642f64180aa3';  // From hh:deploy
+
+export default function App() {
+  const [mode, setMode] = useState<'rpc' | 'wallet'>('rpc');
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <ConnectWallet />
+        <div className="flex items-center gap-2 text-sm">
+          <span>Mode:</span>
+          <button type="button" onClick={() => setMode('rpc')}>
+            Direct RPC (No Wallet)
+          </button>
+          <button type="button" onClick={() => setMode('wallet')}>
+            MetaMask (Wallet)
+          </button>
+        </div>
+      </div>
+
+      <GasTracker rpcUrl={LOCAL_RPC} pollIntervalMs={8000} />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <SendPayment
+          to={RECIPIENT}
+          amount="0.05"
+          mode={mode}
+          rpcUrl={LOCAL_RPC}
+          onSuccess={(res) => console.log('Payment tx:', res.txHash)}
+          onError={(err) => console.error('Payment error:', err)}
+        />
+
+        <NFTMinter
+          title="Sample Pass"
+          contractAddress={CONTRACT}
+          priceEth="0.05"
+          mode={mode}
+          rpcUrl={LOCAL_RPC}
+          onMintSuccess={({ txHash, quantity }) =>
+            console.log(`Minted ${quantity}:`, txHash)
+          }
+          onMintError={(err) => console.error('Mint error:', err)}
+        />
+      </div>
+    </main>
+  );
+}
+```
+
+### Vue 3 (`src/App.vue`)
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import {
+  ConnectWallet,
+  GasTracker,
+  SendPayment,
+  NFTMinter,
+} from 'vx3/vue';
+
+const LOCAL_RPC = 'http://127.0.0.1:8545';
+const RECIPIENT = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
+const CONTRACT = '0x5FbDB2315678afecb367f032d93F642f64180aa3';
+
+const mode = ref<'rpc' | 'wallet'>('rpc');
+</script>
+
+<template>
+  <main class="mx-auto max-w-3xl space-y-6 p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <ConnectWallet />
+      <div class="flex items-center gap-2 text-sm">
+        <span>Mode:</span>
+        <button type="button" @click="mode = 'rpc'">Direct RPC</button>
+        <button type="button" @click="mode = 'wallet'">MetaMask</button>
+      </div>
+    </div>
+
+    <GasTracker :rpcUrl="LOCAL_RPC" :pollIntervalMs="8000" />
+
+    <div class="grid gap-6 md:grid-cols-2">
+      <SendPayment
+        :to="RECIPIENT"
+        amount="0.05"
+        :mode="mode"
+        :rpcUrl="LOCAL_RPC"
+        @success="(res) => console.log('Payment tx:', res.txHash)"
+        @error="(err) => console.error('Payment error:', err)"
+      />
+
+      <NFTMinter
+        :contractAddress="CONTRACT"
+        priceEth="0.05"
+        @mint-success="(res) => console.log('Minted:', res.txHash)"
+        @mint-error="(err) => console.error('Mint error:', err)"
+      />
+    </div>
+  </main>
+</template>
+```
+
+> **Note:** In `vx3/vue`, `<SendPayment />` supports both `rpc` and `wallet` modes, while `<NFTMinter />` signs through the browser wallet (`window.ethereum`).
+
+## Step 4: Run the App & Verify Payment + Mint
+
+Start the Vite dev server:
+
+```bash
+bun run dev
+```
+
+1. **Test Payment**:
+   - Keep `mode` on **Direct RPC** (or connect MetaMask on Chain ID `31337`).
+   - Click **Pay 0.05 ETH** in `<SendPayment />`.
+   - Confirm the `txHash` appears, then verify Account `#1`'s updated balance (`10000.05 ETH`) via the SDK or [`vx3 dash`](/commands/dashboard):
+     ```ts
+     import vx from 'vx3';
+     const bal = await vx.getBalance(
+       'http://127.0.0.1:8545',
+       '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
+     );
+     console.log('Account #1 balance:', bal);
+     ```
+2. **Test NFT Mint**:
+   - Ensure `CONTRACT` matches the address from Step 2.
+   - Click **Mint 1 NFT** in `<NFTMinter />` and verify the transaction hash is returned.
+
+## Troubleshooting
+
+- **Nonce mismatch after restarting Hardhat**: Restarting `hh:node` resets nonces to `0`. In MetaMask, open **Settings** → **Advanced** → **Clear activity tab data**.
+- **Port `8545` conflict with `vx3 api`**: Hardhat occupies `8545`. If you also run `vx3 api`, start it on another port: `vx3 api --port 8600 --allow-origin http://localhost:5173`.
+- **Zero balance in MetaMask**: Confirm MetaMask is switched to **Localhost 8545** (Chain ID `31337`). See [Local RPC & MetaMask](/local-rpc-metamask) for full setup.

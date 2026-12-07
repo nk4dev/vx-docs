@@ -1,0 +1,166 @@
+---
+title: Local RPC & MetaMask
+description: Connect MetaMask to a local Hardhat or Anvil RPC node to test VX3 payments and NFT minting with dummy balances.
+sidebar:
+  order: 3
+  label: Local RPC & MetaMask
+---
+
+<Aside type="danger" title="Test-Only Keys & Mnemonic">
+  The Hardhat/Anvil default private keys and the <code>test test test test test test test test test test test junk</code> mnemonic are publicly known. <strong>Never</strong> send real funds to these addresses or use them on a public network.
+</Aside>
+
+When developing locally with `vx3`, you can connect **MetaMask** to a local EVM RPC node (Hardhat or Anvil) and test payments (`<SendPayment />`) and NFT minting (`<NFTMinter />`) using pre-funded dummy ETH balances—without spending real gas or waiting for public testnets.
+
+## Step 1: Start a Local EVM RPC Node
+
+`vx3 api` is a local helper HTTP proxy and does **not** run an EVM itself. Start either Hardhat or Anvil on `http://127.0.0.1:8545`:
+
+- **Hardhat** (via `vx3 setup hardhat`):
+  ```bash
+  vx3 setup hardhat
+  bun install
+  bun run hh:node
+  ```
+- **Anvil** (Foundry):
+  ```bash
+  anvil
+  ```
+
+Both nodes listen on `http://127.0.0.1:8545` with Chain ID **`31337`** (`0x7a69`) and pre-fund 20 deterministic accounts with **`10,000 ETH`** each.
+
+Next, initialize `vx.config.json` (or `vx.config.js`) so `vx3` points to `http://localhost:8545`:
+
+```bash
+vx3 rpc init
+vx3 rpc list
+```
+
+## Step 2: Add the Local RPC Network to MetaMask
+
+In MetaMask, open the network selector → **Add a custom network** and enter:
+
+| Field | Value |
+| --- | --- |
+| **Network Name** | `Localhost 8545 (Hardhat / Anvil)` |
+| **RPC URL** | `http://127.0.0.1:8545` |
+| **Chain ID** | `31337` |
+| **Currency Symbol** | `ETH` |
+
+Or prompt MetaMask programmatically via EIP-1193 (`wallet_addEthereumChain`):
+
+```ts
+await window.ethereum.request({
+  method: 'wallet_addEthereumChain',
+  params: [
+    {
+      chainId: '0x7a69', // 31337
+      chainName: 'Localhost 8545 (Hardhat / Anvil)',
+      rpcUrls: ['http://127.0.0.1:8545'],
+      nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    },
+  ],
+});
+```
+
+## Step 3: Import a Pre-Funded Dummy Account & Customize Balances
+
+1. In MetaMask, open the **Account selector** → **Add account or hardware wallet** → **Import account**.
+2. Paste one of the deterministic local test private keys below (each starts with **`10,000 ETH`** on Hardhat/Anvil):
+
+| Account | Address | Private Key (Test Only) |
+| --- | --- | --- |
+| `(0)` | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` | `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80` |
+| `(1)` | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8` | `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d` |
+| `(2)` | `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC` | `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a` |
+
+### Setting a Custom Dummy Balance
+
+To set an arbitrary ETH balance on any address for debugging, call `hardhat_setBalance` (Hardhat) or `anvil_setBalance` (Anvil) with a hex wei value (e.g. `100 ETH` = `0x56bc75e2d63100000`):
+
+```bash
+# Hardhat
+curl -X POST http://127.0.0.1:8545 \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"hardhat_setBalance","params":["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","0x56bc75e2d63100000"],"id":1}'
+
+# Anvil
+curl -X POST http://127.0.0.1:8545 \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","method":"anvil_setBalance","params":["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266","0x56bc75e2d63100000"],"id":1}'
+```
+
+## Step 4: Test Payments with VX3 (`ConnectWallet` + `SendPayment`)
+
+Use `mode="wallet"` so `<SendPayment />` signs through MetaMask using your imported Account `#0`, and send dummy ETH to Account `#1` (`0x70997970C51812dc3A010C7d01b50e0d17dc79C8`):
+
+```tsx
+import { ConnectWallet, SendPayment, GasTracker } from 'vx3/react';
+
+export function LocalWalletDemo() {
+  return (
+    <div className="flex flex-col gap-6 p-6">
+      <ConnectWallet />
+      <GasTracker rpcUrl="http://127.0.0.1:8545" />
+      <SendPayment
+        to="0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+        amount="0.05"
+        mode="wallet"
+        onSuccess={(res) => console.log('Tx confirmed:', res.txHash)}
+      />
+    </div>
+  );
+}
+```
+
+Check updated balances from the SDK or inspect live blocks in [`vx3 dash`](/commands/dashboard):
+
+```ts
+import vx from 'vx3';
+
+const balance = await vx.getBalance(
+  'http://127.0.0.1:8545',
+  '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
+);
+console.log('Recipient balance (ETH):', balance);
+```
+
+## Step 5: Test NFT Minting with VX3 (`NFTMinter`)
+
+Deploy your contract to the local node (for example with `bun run hh:deploy`), copy the deployed contract address, and pass it to `<NFTMinter />`:
+
+```tsx
+import { NFTMinter } from 'vx3/react';
+
+export function LocalMintDemo() {
+  return (
+    <NFTMinter
+      title="Local Test Pass"
+      contractAddress="0x5FbDB2315678afecb367f032d93F642f64180aa3"
+      priceEth="0.05"
+      mode="wallet"
+      onMintSuccess={({ txHash, quantity }) => console.log(`Minted ${quantity}:`, txHash)}
+    />
+  );
+}
+```
+
+- `data` defaults to `'0x1249c58b'` (`mint()`); pass a custom `data` selector if your contract uses a different mint function.
+- `mode="wallet"` prompts MetaMask to sign with the selected account, whereas `mode="rpc"` sends directly to the local RPC node using `accounts[0]` from `eth_accounts` without MetaMask.
+
+## Troubleshooting
+
+- **Nonce mismatch after restarting Hardhat/Anvil**: Restarting the local node resets account nonces to `0`, while MetaMask caches the previous nonce. Open MetaMask → **Settings** → **Advanced** → **Clear activity tab data**.
+- **Port `8545` conflict with `vx3 api`**: Hardhat/Anvil uses port `8545` by default. If you also run `vx3 api`, start it on a different port:
+  ```bash
+  vx3 api --port 8600 --allow-origin http://localhost:5173
+  ```
+- **Zero balance shown in MetaMask**: Confirm MetaMask is switched to the **Localhost 8545** network (Chain ID `31337`) and that the local RPC node is running.
+
+## See also
+
+- [`vx3 rpc`](/commands/rpc) — configure `vx.config.json` endpoints.
+- [`vx3 pay`](/commands/pay) — send transactions from the CLI.
+- [React Components](/components/react) — `<ConnectWallet />`, `<SendPayment />`, and `<NFTMinter />` usage.
+- [React components & hooks](/api/react-components) — `rpc`, `wallet`, and `api` payment modes.
+- [`vx3 api`](/commands/api-server) — local helper API proxy and dev accounts.

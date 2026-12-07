@@ -1,0 +1,223 @@
+---
+title: サンプル Web アプリ構築
+description: プロジェクト初期化から Hardhat デプロイ、React / Vue 3 画面実装、ローカル環境でのテスト送金・NFT ミントまで完結させる実践ハンズオン。
+sidebar:
+  order: 5
+  label: サンプル Web アプリ構築
+---
+
+このハンズオンでは、プロジェクトの初期化から Hardhat コントラクトのデプロイ、React / Vue 3 による統合 UI の実装、ローカル環境でのテスト送金・NFT ミントまでを一気通貫で構築します。
+
+## 作るもの・全体構成
+
+```text
+┌─────────────────────────────────────────────────────────────────┐
+│                Vite + React / Vue 3 フロントエンド              │
+│  • ConnectWallet   • GasTracker   • SendPayment   • NFTMinter   │
+└───────────────────────────────┬─────────────────────────────────┘
+                                │ JSON-RPC (http://127.0.0.1:8545)
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│             ローカル Hardhat ノード (Chain ID: 31337)           │
+│  • テスト用アカウント 20 個（各 10,000 ETH 付与）               │
+│  • `bun run hh:deploy` でデプロイしたコントラクト               │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Step 1: プロジェクトの初期化と依存セットアップ
+
+`vx3 create` で Vite + TypeScript のフロントエンド雛形を作成します（Vue 3 の場合は `--template vue`）：
+
+```bash
+vx3 create vx-sample-dapp --template react
+cd vx-sample-dapp
+```
+
+プロジェクトディレクトリ内で Hardhat 環境を追加し、依存パッケージをインストールします：
+
+```bash
+vx3 setup hardhat
+bun install
+```
+
+`vx.config.js`（または `vx.config.json`）が `http://localhost:8545` を向いていることを確認します：
+
+```bash
+vx3 rpc list
+# 出力例: http://localhost:8545
+```
+
+未設定の場合は `vx3 rpc init` を実行してください。
+
+## Step 2: コントラクトのコンパイルとローカルノードへのデプロイ
+
+**ターミナル 1** でローカル Hardhat ノードを起動します：
+
+```bash
+bun run hh:node
+```
+
+`http://127.0.0.1:8545`（Chain ID `31337`）で起動し、各 `10,000 ETH` を持つ 20 個のテスト用アカウントが表示されます：
+- **Account `#0`（`mode="rpc"` 時の送金元）**: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`
+- **Account `#1`（テスト送金先）**: `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`
+
+**ターミナル 2** でコントラクトをコンパイル・デプロイします：
+
+```bash
+vx3 compile
+# または: bun run hh:compile
+bun run hh:deploy
+```
+
+出力されたデプロイ済みコントラクトアドレス（例: `0x5FbDB2315678afecb367f032d93F642f64180aa3`）を控えておきます。
+
+> **補足:** `<NFTMinter />` はデフォルトで `mint()`（セレクタ `0x1249c58b`）を呼び出し、`priceEth * quantity` を `value` として送信します。別の関数を使う場合は React 版 `<NFTMinter />` の `data` prop で指定できます。
+
+## Step 3: サンプル Web アプリの画面実装（送金 + ミント統合 UI）
+
+MetaMask なしで即テストできる **`mode="rpc"`**（`accounts[0]` から直接送信）と、MetaMask で署名する **`mode="wallet"`** を切り替えられる統合画面を作成します。
+
+### React (`src/App.tsx`)
+
+```tsx
+import { useState } from 'react';
+import {
+  ConnectWallet,
+  GasTracker,
+  SendPayment,
+  NFTMinter,
+} from 'vx3/react';
+
+const LOCAL_RPC = 'http://127.0.0.1:8545';
+const RECIPIENT = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'; // Account #1
+const CONTRACT = '0x5FbDB2315678afecb367f032d93F642f64180aa3';  // hh:deploy の結果
+
+export default function App() {
+  const [mode, setMode] = useState<'rpc' | 'wallet'>('rpc');
+
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <ConnectWallet />
+        <div className="flex items-center gap-2 text-sm">
+          <span>モード:</span>
+          <button type="button" onClick={() => setMode('rpc')}>
+            Direct RPC (ウォレット不要)
+          </button>
+          <button type="button" onClick={() => setMode('wallet')}>
+            MetaMask (Wallet)
+          </button>
+        </div>
+      </div>
+
+      <GasTracker rpcUrl={LOCAL_RPC} pollIntervalMs={8000} />
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <SendPayment
+          to={RECIPIENT}
+          amount="0.05"
+          mode={mode}
+          rpcUrl={LOCAL_RPC}
+          onSuccess={(res) => console.log('送金 Tx:', res.txHash)}
+          onError={(err) => console.error('送金エラー:', err)}
+        />
+
+        <NFTMinter
+          title="Sample Pass"
+          contractAddress={CONTRACT}
+          priceEth="0.05"
+          mode={mode}
+          rpcUrl={LOCAL_RPC}
+          onMintSuccess={({ txHash, quantity }) =>
+            console.log(`ミント完了 (${quantity}件):`, txHash)
+          }
+          onMintError={(err) => console.error('ミントエラー:', err)}
+        />
+      </div>
+    </main>
+  );
+}
+```
+
+### Vue 3 (`src/App.vue`)
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue';
+import {
+  ConnectWallet,
+  GasTracker,
+  SendPayment,
+  NFTMinter,
+} from 'vx3/vue';
+
+const LOCAL_RPC = 'http://127.0.0.1:8545';
+const RECIPIENT = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
+const CONTRACT = '0x5FbDB2315678afecb367f032d93F642f64180aa3';
+
+const mode = ref<'rpc' | 'wallet'>('rpc');
+</script>
+
+<template>
+  <main class="mx-auto max-w-3xl space-y-6 p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <ConnectWallet />
+      <div class="flex items-center gap-2 text-sm">
+        <span>モード:</span>
+        <button type="button" @click="mode = 'rpc'">Direct RPC</button>
+        <button type="button" @click="mode = 'wallet'">MetaMask</button>
+      </div>
+    </div>
+
+    <GasTracker :rpcUrl="LOCAL_RPC" :pollIntervalMs="8000" />
+
+    <div class="grid gap-6 md:grid-cols-2">
+      <SendPayment
+        :to="RECIPIENT"
+        amount="0.05"
+        :mode="mode"
+        :rpcUrl="LOCAL_RPC"
+        @success="(res) => console.log('送金 Tx:', res.txHash)"
+        @error="(err) => console.error('送金エラー:', err)"
+      />
+
+      <NFTMinter
+        :contractAddress="CONTRACT"
+        priceEth="0.05"
+        @mint-success="(res) => console.log('ミント完了:', res.txHash)"
+        @mint-error="(err) => console.error('ミントエラー:', err)"
+      />
+    </div>
+  </main>
+</template>
+```
+
+> **補足:** `vx3/vue` では `<SendPayment />` が `rpc` / `wallet` 両モードに対応し、`<NFTMinter />` はブラウザウォレット（`window.ethereum`）経由で署名します。
+
+## Step 4: 開発サーバー起動とテスト送金・NFT ミントの実行・検証
+
+Vite 開発サーバーを起動します：
+
+```bash
+bun run dev
+```
+
+1. **テスト送金**:
+   - **Direct RPC** モードのまま（または Chain ID `31337` に接続した MetaMask で）`<SendPayment />` の **Pay 0.05 ETH** をクリックします。
+   - トランザクションハッシュが表示されたら、SDK または [`vx3 dash`](/ja/commands/dashboard) で Account `#1` の残高（`10000.05 ETH`）を確認します：
+     ```ts
+     import vx from 'vx3';
+     const bal = await vx.getBalance(
+       'http://127.0.0.1:8545',
+       '0x70997970C51812dc3A010C7d01b50e0d17dc79C8'
+     );
+     console.log('Account #1 残高:', bal);
+     ```
+2. **テストミント**:
+   - `CONTRACT` に Step 2 でデプロイしたアドレスが設定されていることを確認し、`<NFTMinter />` の **Mint 1 NFT** をクリックしてトランザクション確定を確認します。
+
+## つまずきやすいポイント（トラブルシューティング）
+
+- **Hardhat 再起動後に nonce エラーが出る**: `hh:node` を再起動すると nonce が `0` に戻るため、MetaMask 側のキャッシュと不整合が起きます。MetaMask の **設定** → **高度な設定** → **アクティビティタブのデータを消去** を実行してください。
+- **`vx3 api` とポート `8545` が競合する**: Hardhat が `8545` を使用しているため、`vx3 api` を併用する場合は別ポートを指定してください（例: `vx3 api --port 8600 --allow-origin http://localhost:5173`）。
+- **MetaMask 上で残高が `0 ETH` になる**: ネットワークが **Localhost 8545**（Chain ID `31337`）になっているか確認してください。詳細は [ローカル RPC と MetaMask 連携](/ja/local-rpc-metamask) を参照してください。

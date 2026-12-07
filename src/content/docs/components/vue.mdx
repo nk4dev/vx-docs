@@ -233,7 +233,7 @@ import { SendPayment } from 'vx3/vue';
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
-import { vx } from "vx3";
+import vx from "vx3";
 
 const props = withDefaults(
   defineProps<{
@@ -262,11 +262,13 @@ const handlePay = async () => {
   txHash.value = null;
 
   try {
-    const receipt = await vx.payment.sendPayment({
+    const result = await vx.payment.sendPayment({
+      rpcUrl: "http://127.0.0.1:8545",
+      privateKey: import.meta.env.VITE_PRIVATE_KEY,
       to: to.value,
       amountEth: amount.value,
     });
-    txHash.value = receipt.transactionHash || receipt.hash || "Submitted";
+    txHash.value = result.txHash || "Submitted";
     status.value = "success";
   } catch (err: any) {
     errorMsg.value = err.message || "Payment transaction failed.";
@@ -381,7 +383,7 @@ const { gas, loading, refresh } = useGasTracker(10000);
 ```vue
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from "vue";
-import { vx } from "vx3";
+import vx from "vx3";
 
 interface GasData {
   baseFee: string;
@@ -396,13 +398,13 @@ let timer: any = null;
 
 const fetchFees = async () => {
   try {
-    const data = await vx.getGasFees();
-    const baseNum = parseFloat(data.baseFee || "12.0");
+    const data = await vx.getGasFees("http://127.0.0.1:8545");
+    const baseNum = parseFloat(data.baseFeePerGasGwei || "12.0");
     const congestion = baseNum < 15 ? "Low" : baseNum < 35 ? "Normal" : "High";
 
     gas.value = {
-      baseFee: data.baseFee || "12.4",
-      priorityFee: data.priorityFee || "1.5",
+      baseFee: data.baseFeePerGasGwei || "12.4",
+      priorityFee: data.maxPriorityFeePerGasGwei || "1.5",
       congestion,
       lastUpdated: new Date().toLocaleTimeString(),
     };
@@ -515,7 +517,7 @@ import { NFTMinter } from 'vx3/vue';
 ```vue
 <script setup lang="ts">
 import { ref, computed } from "vue";
-import { vx } from "vx3";
+import vx from "vx3";
 
 const props = withDefaults(
   defineProps<{
@@ -547,10 +549,12 @@ const mint = async () => {
 
   try {
     const result = await vx.mintNFT({
-      to: props.contractAddress,
-      amountEth: totalPrice.value,
+      rpcUrl: "http://127.0.0.1:8545",
+      privateKey: import.meta.env.VITE_PRIVATE_KEY,
+      contractAddress: props.contractAddress,
+      tokenURI: "ipfs://...",
     });
-    txHash.value = result.txHash || result.hash || "0xMintConfirmed";
+    txHash.value = result.txHash || "0xMintConfirmed";
     status.value = "success";
   } catch (err) {
     console.error(err);

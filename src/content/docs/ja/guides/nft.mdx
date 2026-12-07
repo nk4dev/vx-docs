@@ -1,0 +1,67 @@
+---
+title: NFT ミント
+description: React / Vue コンポーネント、TypeScript SDK（vx.mintNFT）、IPFS メタデータを使った ERC-721 NFT ミントガイド。
+sidebar:
+  order: 2
+  label: NFT ミント
+---
+
+`vx3` では、フロントエンドの UI コンポーネント（`vx3/react`, `vx3/vue`）とバックエンドの TypeScript SDK（`vx.mintNFT()`）の両方から NFT ミントを実行できます。
+
+## フロントエンドでのミント（`<NFTMinter />` & `useNFTMinter`）
+
+`vx3/react`（または `vx3/vue`）の `<NFTMinter />` を使うと、数量ステッパーと合計 ETH 計算を備えたミントカードをそのまま組み込めます：
+
+```tsx
+import { NFTMinter } from 'vx3/react';
+
+export function MintCard() {
+  return (
+    <NFTMinter
+      title="Genesis Pass"
+      contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+      priceEth="0.05"
+      mode="wallet"
+      onMintSuccess={({ txHash, quantity }) => console.log(`ミント完了 (${quantity}件):`, txHash)}
+      onMintError={(err) => console.error('ミント失敗:', err)}
+    />
+  );
+}
+```
+
+- **`mode`**: `'wallet'`（ブラウザウォレット `window.ethereum`）、`'rpc'`（`accounts[0]` を使った直接 JSON-RPC）、`'api'`（`/api/nft/mint` へ POST）。
+- **`data`**: 既定値は `'0x1249c58b'`（`mint()`）です。別の関数を使う場合はカスタムの calldata を指定してください。
+
+独自 UI を構築する場合は、`vx3/react` から `useNFTMinter()` を直接呼び出せます。
+
+## プログラムからのミント（`vx.mintNFT`）
+
+```ts
+import vx from 'vx3';
+
+const { txHash, receipt } = await vx.mintNFT({
+  rpcUrl: 'http://127.0.0.1:8545',
+  privateKey: process.env.PRIVATE_KEY!,
+  contractAddress: '0xContractAddress',
+  to: '0xRecipientAddress',
+  tokenURI: 'ipfs://...',
+});
+```
+
+- `tokenURI` のみを指定すると `safeMint(address,string)`、`tokenId` のみを指定すると `mint(address,uint256)` が呼ばれます。
+- トランザクション送信前に、`contractAddress` にコントラクトコードが存在するか自動確認します。
+
+## IPFS メタデータ
+
+IPFS 上のメタデータは [`vx3 ipfs`](/ja/commands/ipfs) で取得できます：
+
+```bash
+vx3 ipfs fetch <cid>
+```
+
+## 関連項目
+
+- [NFT ミント API リファレンス](/ja/api/nft-minting) — `vx.mintNFT()` の全オプションと ABI 上書き。
+- [React コンポーネント](/ja/components/react) — `<NFTMinter />` の Props と Tailwind カスタム UI。
+- [`vx3 nft mint`](/commands/nft) — レガシー CLI ミントコマンド（英語ページ）。
+- [サンプル Web アプリ構築](/ja/guides/sample-dapp) — Hardhat + React/Vue でのミント実践ハンズオン。

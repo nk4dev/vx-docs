@@ -27,6 +27,16 @@ export default defineConfig({
   },
   site,
   output: "static",
+  redirects: {
+    "/nft-payments-wallet": "/guides",
+    "/nft-payments-wallet/nft": "/guides/nft",
+    "/nft-payments-wallet/payments": "/guides/payments",
+    "/nft-payments-wallet/wallets": "/guides/wallets",
+    "/ja/nft-payments-wallet": "/ja/guides",
+    "/ja/nft-payments-wallet/nft": "/ja/guides/nft",
+    "/ja/nft-payments-wallet/payments": "/ja/guides/payments",
+    "/ja/nft-payments-wallet/wallets": "/ja/guides/wallets",
+  },
   vite: {
     plugins: [tailwindcss()],
   },
@@ -60,7 +70,9 @@ export default defineConfig({
             changefreq = "daily";
           } else if (
             path === "/getting-started" ||
+            path === "/local-rpc-metamask" ||
             path === "/intro" ||
+            path.startsWith("/guides") ||
             path === "/api" ||
             path === "/commands" ||
             path.startsWith("/components") ||
@@ -68,7 +80,9 @@ export default defineConfig({
             path === "/skills" ||
             path === "/legal" ||
             path === "/ja/getting-started" ||
+            path === "/ja/local-rpc-metamask" ||
             path === "/ja/intro" ||
+            path.startsWith("/ja/guides") ||
             path === "/ja/api" ||
             path === "/ja/commands" ||
             path.startsWith("/ja/components") ||

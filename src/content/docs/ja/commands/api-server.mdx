@@ -55,7 +55,7 @@ React と Vue のテンプレートは `/api` を `http://127.0.0.1:8545` にプ
 
 ```bash
 vx3 api --port 8600 --allow-origin http://localhost:5173
-VX3_API_URL=http://127.0.0.1:8600 npm run dev
+VX3_API_URL=http://127.0.0.1:8600 bun run dev   # または npm run dev
 ```
 
 ガスのデータ（`/api/gas`）やサーバーと RPC の状態（`/api/status`）が必要な場合は、[`vx3 dash`](/ja/commands/dashboard) を使用してください。

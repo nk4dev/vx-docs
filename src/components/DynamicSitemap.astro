@@ -36,7 +36,13 @@ const categoryDefs = [
     key: "start",
     title: isJa ? "はじめかた・概要" : "Getting Started & Overview",
     icon: "ph:rocket-launch",
-    match: (id: string) => /^(ja\/)?(index|intro|getting-started|why-vx3)\.mdx?$/.test(id),
+    match: (id: string) => /^(ja\/)?(index|intro|getting-started|local-rpc-metamask|why-vx3|vx-config)\.mdx?$/.test(id),
+  },
+  {
+    key: "guides",
+    title: isJa ? "実践ガイド" : "Guides",
+    icon: "ph:wallet",
+    match: (id: string) => /^(ja\/)?guides(\/|$)/.test(id),
   },
   {
     key: "commands",

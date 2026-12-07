@@ -240,7 +240,7 @@ const workflowItems = [
               <div>
                 <span class="text-slate-500">$ </span>
                 <span class="text-cyan-300">vx3 dash</span>
-                <div class="text-emerald-400 pl-3 text-[11px]">Live dashboard: localhost:8545/dash</div>
+                <div class="text-emerald-400 pl-3 text-[11px]">Live dashboard: http://127.0.0.1:4000</div>
               </div>
 
               <div class="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
@@ -394,13 +394,17 @@ const workflowItems = [
               <span class="text-slate-300">payment.ts</span>
               <span class="text-slate-400">TypeScript</span>
             </div>
-            <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm text-slate-300 overflow-x-auto leading-relaxed"><code><span class="text-violet-400">import</span> &#123; vx &#125; <span class="text-violet-400">from</span> <span class="text-emerald-400">"vx3"</span>;
+            <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm text-slate-300 overflow-x-auto leading-relaxed"><code><span class="text-violet-400">import</span> vx <span class="text-violet-400">from</span> <span class="text-emerald-400">"vx3"</span>;
+
+<span class="text-violet-400">const</span> rpcUrl = vx.<span class="text-sky-300">getRpcUrl</span>();
 
 <span class="text-slate-500">// Fetch current base & priority fee parameters</span>
-<span class="text-violet-400">const</span> fees = <span class="text-violet-400">await</span> vx.<span class="text-sky-300">getGasFees</span>();
+<span class="text-violet-400">const</span> fees = <span class="text-violet-400">await</span> vx.<span class="text-sky-300">getGasFees</span>(rpcUrl);
 
 <span class="text-slate-500">// Route an optimized transfer</span>
 <span class="text-violet-400">const</span> receipt = <span class="text-violet-400">await</span> vx.payment.<span class="text-sky-300">sendPayment</span>(&#123;
+  rpcUrl,
+  privateKey: process.env.<span class="text-sky-300">PRIVATE_KEY</span>!,
   to: <span class="text-emerald-400">"0x742d35Cc6634C0532925a3b844Bc454e4438f44e"</span>,
   amountEth: <span class="text-emerald-400">"0.05"</span>,
 &#125;);</code></pre>
