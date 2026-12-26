@@ -34,17 +34,24 @@ import {
   useGasTracker,
 } from 'vx3/vue';
 
-const onConnected = (address: string, chainId: string) => {
+const onConnected = (address: string, chainId: string | null) => {
   console.log('Wallet connected:', address, chainId);
 };
 </script>
 
 <template>
   <div class="flex flex-col gap-6 p-6">
-    <ConnectWallet :onConnect="onConnected" />
-    <GasTracker :refreshInterval="15000" />
-    <SendPayment defaultAmount="0.05" />
-    <NFTMinter :pricePerUnitEth="0.08" />
+    <ConnectWallet @connect="onConnected" />
+    <GasTracker :pollIntervalMs="15000" />
+    <SendPayment
+      to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+      amount="0.05"
+      mode="wallet"
+    />
+    <NFTMinter
+      contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+      priceEth="0.05"
+    />
   </div>
 </template>
 ```
@@ -53,7 +60,7 @@ const onConnected = (address: string, chainId: string) => {
 
 ## 1. Connect Wallet Button (`ConnectWallet`)
 
-A full-featured wallet connection button that handles account detection, network switching, address truncation, and clipboard copying.
+A wallet connection button that handles account detection, address truncation, clipboard copying, and disconnect state.
 
 ### SDK Import Usage
 
@@ -64,18 +71,21 @@ import { ConnectWallet } from 'vx3/vue';
 
 <template>
   <ConnectWallet
-    :onConnect="(address, chainId) => console.log('Connected', address, chainId)"
-    :onDisconnect="() => console.log('Disconnected')"
+    @connect="(address, chainId) => console.log('Connected', address, chainId)"
+    @disconnect="() => console.log('Disconnected')"
   />
 </template>
 ```
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `className` | `string` | `undefined` | Optional container CSS class. |
-| `style` | `Record<string, any>` | `undefined` | Optional inline styles. |
-| `onConnect` | `(address: string, chainId: string) => void` | `undefined` | Callback fired when connected. |
-| `onDisconnect` | `() => void` | `undefined` | Callback fired on wallet disconnect. |
+| `customClass` | `string` | `''` | Optional container CSS class. |
+| `customStyle` | `CSSProperties` | `{}` | Optional inline styles. |
+
+| Event | Payload | Description |
+| --- | --- | --- |
+| `connect` | `(address: string, chainId: string \| null)` | Emitted when connected. |
+| `disconnect` | `()` | Emitted on wallet disconnect. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 
@@ -213,20 +223,30 @@ import { SendPayment } from 'vx3/vue';
 
 <template>
   <SendPayment
-    defaultRecipient="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
-    defaultAmount="0.05"
-    :onSuccess="(res) => console.log('Payment sent:', res.txHash)"
+    to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+    amount="0.05"
+    mode="wallet"
+    @success="(res) => console.log('Payment sent:', res.txHash)"
+    @error="(err) => console.error('Payment failed:', err)"
   />
 </template>
 ```
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `defaultRecipient` | `string` | `"0x742d35..."` | Initial recipient address. |
-| `defaultAmount` | `string` | `"0.01"` | Initial ETH amount. |
-| `className` | `string` | `undefined` | Optional container CSS class. |
-| `onSuccess` | `(result: PaymentResult) => void` | `undefined` | Callback on payment confirmation. |
-| `onError` | `(err: Error) => void` | `undefined` | Callback on error. |
+| `to` | `string` | `''` | Initial recipient address. |
+| `amount` | `string` | `'0.01'` | Initial ETH amount. |
+| `currency` | `string` | `'ETH'` | Currency label displayed and sent to the API. |
+| `mode` | `'rpc' \| 'wallet' \| 'api'` | `'wallet'` | Initial payment mode (`wallet`, `rpc`, or `api`). |
+| `apiEndpoint` | `string` | `'/api/pay'` | Backend API endpoint used in `'api'` mode. |
+| `rpcUrl` | `string` | `''` | RPC URL used in `'rpc'` mode or forwarded in `'api'` mode. |
+| `customClass` | `string` | `''` | Optional container CSS class. |
+| `customStyle` | `CSSProperties` | `{}` | Optional inline styles. |
+
+| Event | Payload | Description |
+| --- | --- | --- |
+| `success` | `(result: PaymentResult)` | Emitted on payment confirmation (`{ txHash, receipt? }`). |
+| `error` | `(err: unknown)` | Emitted on error. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 
@@ -355,7 +375,7 @@ const handlePay = async () => {
 
 ## 3. Real-Time Gas Tracker Widget (`GasTracker`)
 
-A live telemetry card that displays current EIP-1559 base fee, priority fee, and network congestion status with auto-refresh every 12 seconds.
+A live telemetry card that displays current EIP-1559 base fee, priority fee, and network congestion status with auto-refresh every 8 seconds by default.
 
 ### SDK Import Usage
 
@@ -364,19 +384,27 @@ A live telemetry card that displays current EIP-1559 base fee, priority fee, and
 import { GasTracker, useGasTracker } from 'vx3/vue';
 
 // Or use the composable for custom layouts:
-const { gas, loading, refresh } = useGasTracker(10000);
+const { data, loading, error, refresh } = useGasTracker({ pollIntervalMs: 10000 });
 </script>
 
 <template>
-  <GasTracker :refreshInterval="10000" />
+  <GasTracker
+    :pollIntervalMs="10000"
+    @update="(gas) => console.log('Gas updated:', gas)"
+  />
 </template>
 ```
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `refreshInterval` | `number` | `12000` | Refresh frequency in milliseconds. |
-| `className` | `string` | `undefined` | Container CSS class. |
-| `style` | `Record<string, any>` | `undefined` | Inline styling. |
+| `rpcUrl` | `string` | `''` | Optional JSON-RPC endpoint URL. |
+| `pollIntervalMs` | `number` | `8000` | Refresh frequency in milliseconds. |
+| `customClass` | `string` | `''` | Container CSS class. |
+| `customStyle` | `CSSProperties` | `{}` | Inline styling. |
+
+| Event | Payload | Description |
+| --- | --- | --- |
+| `update` | `(data: GasFeeData)` | Emitted whenever new gas fee data is fetched. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 
@@ -485,7 +513,7 @@ onUnmounted(() => {
 
 ## 4. NFT Minting Widget (`NFTMinter`)
 
-An interactive minting card with quantity increments, live total price computation, and minting transaction submission.
+An interactive minting card with quantity increments, live total price computation, and browser-wallet minting transaction submission (`window.ethereum`, default `mint()` selector `0x1249c58b`).
 
 ### SDK Import Usage
 
@@ -496,21 +524,27 @@ import { NFTMinter } from 'vx3/vue';
 
 <template>
   <NFTMinter
-    title="Genesis Pass"
-    :pricePerUnitEth="0.05"
     contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
-    :onSuccess="(tx) => console.log('Minted:', tx)"
+    priceEth="0.05"
+    :maxPerWallet="5"
+    @mintSuccess="(res) => console.log('Minted:', res.txHash, res.quantity)"
+    @mintError="(err) => console.error('Mint failed:', err)"
   />
 </template>
 ```
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | `"vx3 Pass"` | Header title. |
-| `pricePerUnitEth` | `number` | `0.05` | Unit price in ETH. |
-| `contractAddress` | `string` | `"0x250e76..."` | NFT contract address. |
-| `onSuccess` | `(txHash: string) => void` | `undefined` | Callback on successful mint. |
-| `onError` | `(err: Error) => void` | `undefined` | Callback on error. |
+| `contractAddress` | `string` | **Required** | NFT contract address. |
+| `priceEth` | `string` | **Required** | Unit price in ETH. |
+| `maxPerWallet` | `number` | `5` | Maximum mint quantity per transaction. |
+| `customClass` | `string` | `''` | Optional container CSS class. |
+| `customStyle` | `CSSProperties` | `{}` | Optional inline styles. |
+
+| Event | Payload | Description |
+| --- | --- | --- |
+| `mintSuccess` | `({ txHash: string; quantity: number })` | Emitted on successful mint. |
+| `mintError` | `(err: Error)` | Emitted on error. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 

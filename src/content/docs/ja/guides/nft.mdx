@@ -32,6 +32,8 @@ export function MintCard() {
 - **`mode`**: `'wallet'`（ブラウザウォレット `window.ethereum`）、`'rpc'`（`accounts[0]` を使った直接 JSON-RPC）、`'api'`（`/api/nft/mint` へ POST）。
 - **`data`**: 既定値は `'0x1249c58b'`（`mint()`）です。別の関数を使う場合はカスタムの calldata を指定してください。
 
+> **注意**: 上記の `title`・`mode`・`data` Props は `vx3/react` 専用です。`vx3/vue` の `<NFTMinter />` はブラウザウォレットモード専用で、`contractAddress`・`priceEth`・`maxPerWallet` を受け取ります（詳細は [Vue 3 コンポーネント](/ja/components/vue)）。
+
 独自 UI を構築する場合は、`vx3/react` から `useNFTMinter()` を直接呼び出せます。
 
 ## プログラムからのミント（`vx.mintNFT`）

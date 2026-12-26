@@ -25,9 +25,9 @@ vx.getGasFees('http://127.0.0.1:8545').then(console.log);
 
 `require('vx3')` は同じメンバーを直接公開しているため、`const { getGasFees } = require('vx3')` と書くこともできます。
 
-### Node.js の ES モジュール
+### Node.js の ES モジュールとブラウザバンドラー
 
-Node.js のネイティブ ES モジュール（`.mjs`、または `"type": "module"`）および Vite などのバンドラーのどちらでも、デフォルト import と名前付き import の両方が使えます：
+デフォルト import（`import vx from 'vx3'`）は TypeScript、Node.js の ES モジュール（`.mjs` または `"type": "module"`）、Vite などのブラウザバンドラーのいずれでも一貫して利用できます。実行時の Node.js ESM およびブラウザバンドルでは `getGasFees` などの名前付き import も利用可能です（TypeScript では `vx.getGasFees(...)` や `vx.getRpcUrl()` のようにデフォルトエクスポート経由で参照するか、型定義済みの名前付きエクスポート `instance`、`vx`、`payment`、`mintNFT` を使用してください）：
 
 ```js
 import vx, { getGasFees } from 'vx3';
@@ -38,8 +38,8 @@ const fees = await getGasFees('http://127.0.0.1:8545');
 
 | メンバー | 説明 |
 | --- | --- |
-| `getRpcUrl()` | `vx.config.js` または `vx.config.json` の最初の RPC エンドポイントの URL。 |
-| `instance(configPath?)` | 設定を読み込み、`{ config, configs, rpcUrl }`（最初のエンドポイント、すべてのエントリ、解決済みの URL）を返します。 |
+| `getRpcUrl()` | `vx.config.js` または `vx.config.json` の最初の RPC エンドポイントの URL（Node.js 専用。ブラウザバンドルには含まれません）。 |
+| `instance(configPath?)` | 設定を読み込み、`{ config, configs, rpcUrl }` を返します（Node.js 専用。ブラウザバンドルには含まれません）。 |
 | `getBlockNumber(rpcUrl)` | 最新のブロック番号（`Promise<number>`）。 |
 | `getBalance(rpcUrl, address)` | ETH 単位の残高（`number`）。アドレスが空の場合は例外をスローします。 |
 | `getGasFees(rpcUrl)` | 現在の手数料データ — 下記を参照してください。 |
@@ -88,6 +88,7 @@ try {
 | 関数 | 説明 |
 | --- | --- |
 | `loadVxConfig({ path?, optional? })` | 設定を読み込んで検証します。`optional: true` を指定すると、ファイルがない場合に `[]` を返します。 |
+| `loadCompilerConfig(options?)` | `vx.config.js` / `vx.config.json` の `compiler`（または `compile`）セクションを読み込みます。未定義の場合は `null` を返します。 |
 | `getRpcEndpoints(configs?)` | RPC のエントリ（IPFS のエントリは除外）。 |
 | `getFirstRpcUrl(options?)` | 最初の RPC エンドポイントの URL。 |
 | `getIpfsEntries(configs?)` | IPFS のエントリ。 |

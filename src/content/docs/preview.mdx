@@ -1,25 +1,22 @@
 ---
 title: Preview features
-description: Features under test on the features-preview branch of vx3 and vx-solc v0.2.0 beta — not yet in a published npm release.
+description: Features released in vx3@0.1.5 on npm (and @vx3/solc-compiler v0.2.0 beta on GitHub).
 ---
 
 # Preview features
 
-<Aside type="caution" title="Beta / Preview">
-  The features on this page are still being tested. They live on the [`features-preview`](https://github.com/nk4dev/vx/tree/features-preview) branch of `nk4dev/vx` and the `master` branch of [`nk4dev/vx-solc`](https://github.com/nk4dev/vx-solc), and are **not in the published npm packages yet**. Flags, defaults, and APIs may change before release.
+<Aside type="tip" title="Released in vx3 v0.1.5">
+  The features on this page have been released in **`vx3@0.1.5`** on npm (`bun add -g vx3` / `npm install -g vx3`). The standalone compiler package `@vx3/solc-compiler` (`v0.2.0` beta) is bundled via [`nk4dev/vx-solc`](https://github.com/nk4dev/vx-solc) and remains in beta on GitHub.
 </Aside>
 
-## Trying the preview build
+## Installing `vx3` v0.1.5
 
-### `vx3` SDK (`features-preview` branch)
+### `vx3` SDK (`v0.1.5` on npm)
 
 ```bash
-git clone https://github.com/nk4dev/vx
-cd vx
-git switch features-preview
-bun i
-bun run build
-bun link        # exposes this build's `vx3` binary globally
+bun add -g vx3
+# or
+npm install -g vx3
 ```
 
 ### `@vx3/solc-compiler` (`vx-solc` v0.2.0 beta)
@@ -78,7 +75,8 @@ const { mint, status, txHash, error } = useNFTMinter();
 await mint({
   mode: 'wallet',
   contractAddress: '0x...',
-  tokenURI: 'ipfs://...',
+  priceEth: '0.05',
+  data: '0x1249c58b', // mint() selector; tokenURI is used in mode: 'api'
 });
 ```
 
@@ -108,16 +106,17 @@ The `compiler` section can also be read programmatically via `loadCompilerConfig
 
 ---
 
-## 5. Lightweight CLI & Direct JSON-RPC Client
+## 5. Lightweight CLI, `--sdk-version`, & Direct JSON-RPC Client
 
 - Reduced runtime dependencies in CLI argument parsing and `vx.data` helpers (`getBlockNumber`, `getBalance`, `getGasFees`) using a lightweight JSON-RPC client.
+- `vx3 init` and `vx3 create` now accept `--sdk-version <version>` to pin the `vx3` dependency in generated projects.
 
 ---
 
 ## Feedback
 
-Report issues with preview features at:
-- [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues) (mention the `features-preview` branch)
+Report issues at:
+- [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues)
 - [github.com/nk4dev/vx-solc/issues](https://github.com/nk4dev/vx-solc/issues) (for `@vx3/solc-compiler` beta)
 
 ## See also

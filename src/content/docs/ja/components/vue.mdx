@@ -34,17 +34,24 @@ import {
   useGasTracker,
 } from 'vx3/vue';
 
-const onConnected = (address: string, chainId: string) => {
+const onConnected = (address: string, chainId: string | null) => {
   console.log('ウォレット接続完了:', address, chainId);
 };
 </script>
 
 <template>
   <div class="flex flex-col gap-6 p-6">
-    <ConnectWallet :onConnect="onConnected" />
-    <GasTracker :refreshInterval="15000" />
-    <SendPayment defaultAmount="0.05" />
-    <NFTMinter :pricePerUnitEth="0.08" />
+    <ConnectWallet @connect="onConnected" />
+    <GasTracker :pollIntervalMs="15000" />
+    <SendPayment
+      to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+      amount="0.05"
+      mode="wallet"
+    />
+    <NFTMinter
+      contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+      priceEth="0.05"
+    />
   </div>
 </template>
 ```
@@ -53,7 +60,7 @@ const onConnected = (address: string, chainId: string) => {
 
 ## 1. ウォレット接続ボタン (`ConnectWallet`)
 
-アカウント接続の要求、切断、アドレスの省略表示、ネットワーク判定、クリップボードへのアドレスコピーをすべて備えたウォレット接続ボタンです。
+アカウント接続の要求、切断、アドレスの省略表示、クリップボードへのアドレスコピーを備えたウォレット接続ボタンです。
 
 ### SDK からのインポート
 
@@ -64,18 +71,21 @@ import { ConnectWallet } from 'vx3/vue';
 
 <template>
   <ConnectWallet
-    :onConnect="(address, chainId) => console.log('接続:', address, chainId)"
-    :onDisconnect="() => console.log('切断されました')"
+    @connect="(address, chainId) => console.log('接続:', address, chainId)"
+    @disconnect="() => console.log('切断されました')"
   />
 </template>
 ```
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `className` | `string` | `undefined` | ルート要素に適用する CSS クラス。 |
-| `style` | `Record<string, any>` | `undefined` | インラインスタイル。 |
-| `onConnect` | `(address: string, chainId: string) => void` | `undefined` | 接続成功時に呼ばれるコールバック。 |
-| `onDisconnect` | `() => void` | `undefined` | 切断時に呼ばれるコールバック。 |
+| `customClass` | `string` | `''` | ルート要素に適用する CSS クラス。 |
+| `customStyle` | `CSSProperties` | `{}` | インラインスタイル。 |
+
+| イベント | ペイロード | 説明 |
+| --- | --- | --- |
+| `connect` | `(address: string, chainId: string \| null)` | 接続成功時に emit されます。 |
+| `disconnect` | `()` | 切断時に emit されます。 |
 
 ### スタンドアロンコード（Tailwind CSS）
 
@@ -213,20 +223,30 @@ import { SendPayment } from 'vx3/vue';
 
 <template>
   <SendPayment
-    defaultRecipient="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
-    defaultAmount="0.05"
-    :onSuccess="(res) => console.log('送金完了 Tx:', res.txHash)"
+    to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+    amount="0.05"
+    mode="wallet"
+    @success="(res) => console.log('送金完了 Tx:', res.txHash)"
+    @error="(err) => console.error('送金エラー:', err)"
   />
 </template>
 ```
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `defaultRecipient` | `string` | `"0x742d35..."` | 送金先アドレスの初期値。 |
-| `defaultAmount` | `string` | `"0.01"` | 初期送金額（ETH）。 |
-| `className` | `string` | `undefined` | ルート要素の CSS クラス。 |
-| `onSuccess` | `(result: PaymentResult) => void` | `undefined` | 決済確定時のコールバック。 |
-| `onError` | `(err: Error) => void` | `undefined` | エラー時のコールバック。 |
+| `to` | `string` | `''` | 送金先アドレスの初期値。 |
+| `amount` | `string` | `'0.01'` | 初期送金額（ETH）。 |
+| `currency` | `string` | `'ETH'` | 表示および API 送信時の通貨ラベル。 |
+| `mode` | `'rpc' \| 'wallet' \| 'api'` | `'wallet'` | 初期決済モード（`wallet` / `rpc` / `api`）。 |
+| `apiEndpoint` | `string` | `'/api/pay'` | `'api'` モードで使用する API エンドポイント。 |
+| `rpcUrl` | `string` | `''` | `'rpc'` モードで使用（または `'api'` モードで転送）する RPC URL。 |
+| `customClass` | `string` | `''` | ルート要素の CSS クラス。 |
+| `customStyle` | `CSSProperties` | `{}` | インラインスタイル。 |
+
+| イベント | ペイロード | 説明 |
+| --- | --- | --- |
+| `success` | `(result: PaymentResult)` | 決済確定時に emit されます（`{ txHash, receipt? }`）。 |
+| `error` | `(err: unknown)` | エラー時に emit されます。 |
 
 ### スタンドアロンコード（Tailwind CSS）
 
@@ -355,7 +375,7 @@ const handlePay = async () => {
 
 ## 3. リアルタイムガス代モニター (`GasTracker`)
 
-EIP-1559 の基本ガス代（Base fee）および優先ガス代（Priority fee）を定期的に自動取得し、混雑状況を視覚的に表示するウィジェットです。
+EIP-1559 の基本ガス代（Base fee）および優先ガス代（Priority fee）を定期的に自動取得（デフォルト 8 秒間隔）し、混雑状況を視覚的に表示するウィジェットです。
 
 ### SDK からのインポート
 
@@ -364,19 +384,27 @@ EIP-1559 の基本ガス代（Base fee）および優先ガス代（Priority fee
 import { GasTracker, useGasTracker } from 'vx3/vue';
 
 // または Composable によるカスタム UI
-const { gas, loading, refresh } = useGasTracker(10000);
+const { data, loading, error, refresh } = useGasTracker({ pollIntervalMs: 10000 });
 </script>
 
 <template>
-  <GasTracker :refreshInterval="10000" />
+  <GasTracker
+    :pollIntervalMs="10000"
+    @update="(gas) => console.log('ガス代更新:', gas)"
+  />
 </template>
 ```
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `refreshInterval` | `number` | `12000` | 自動更新の間隔（ミリ秒）。 |
-| `className` | `string` | `undefined` | ルート要素の CSS クラス。 |
-| `style` | `Record<string, any>` | `undefined` | インラインスタイル。 |
+| `rpcUrl` | `string` | `''` | 任意の JSON-RPC エンドポイント URL。 |
+| `pollIntervalMs` | `number` | `8000` | 自動更新の間隔（ミリ秒）。 |
+| `customClass` | `string` | `''` | ルート要素の CSS クラス。 |
+| `customStyle` | `CSSProperties` | `{}` | インラインスタイル。 |
+
+| イベント | ペイロード | 説明 |
+| --- | --- | --- |
+| `update` | `(data: GasFeeData)` | 新しいガス代データを取得するたびに emit されます。 |
 
 ### スタンドアロンコード（Tailwind CSS）
 
@@ -485,7 +513,7 @@ onUnmounted(() => {
 
 ## 4. NFT ミントカード (`NFTMinter`)
 
-数量増減ボタン、合計金額の自動計算、およびミントトランザクション実行を備えた NFT ミント用カードです。
+数量増減ボタン、合計金額の自動計算、およびブラウザウォレット経由のミントトランザクション実行（`window.ethereum`、デフォルトの `mint()` セレクタ `0x1249c58b`）を備えた NFT ミント用カードです。
 
 ### SDK からのインポート
 
@@ -496,21 +524,27 @@ import { NFTMinter } from 'vx3/vue';
 
 <template>
   <NFTMinter
-    title="Genesis Pass"
-    :pricePerUnitEth="0.05"
     contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
-    :onSuccess="(tx) => console.log('ミント成功 Tx:', tx)"
+    priceEth="0.05"
+    :maxPerWallet="5"
+    @mintSuccess="(res) => console.log('ミント成功:', res.txHash, res.quantity)"
+    @mintError="(err) => console.error('ミントエラー:', err)"
   />
 </template>
 ```
 
 | Prop | 型 | デフォルト値 | 説明 |
 | --- | --- | --- | --- |
-| `title` | `string` | `"vx3 Pass"` | カード上部のタイトル。 |
-| `pricePerUnitEth` | `number` | `0.05` | 1体あたりの価格（ETH）。 |
-| `contractAddress` | `string` | `"0x250e76..."` | NFT コントラクトアドレス。 |
-| `onSuccess` | `(txHash: string) => void` | `undefined` | ミント成功時のコールバック。 |
-| `onError` | `(err: Error) => void` | `undefined` | エラー時のコールバック。 |
+| `contractAddress` | `string` | **必須** | NFT コントラクトアドレス。 |
+| `priceEth` | `string` | **必須** | 1体あたりの価格（ETH）。 |
+| `maxPerWallet` | `number` | `5` | 1トランザクションあたりの最大ミント数量。 |
+| `customClass` | `string` | `''` | ルート要素の CSS クラス。 |
+| `customStyle` | `CSSProperties` | `{}` | インラインスタイル。 |
+
+| イベント | ペイロード | 説明 |
+| --- | --- | --- |
+| `mintSuccess` | `({ txHash: string; quantity: number })` | ミント成功時に emit されます。 |
+| `mintError` | `(err: Error)` | エラー時に emit されます。 |
 
 ### スタンドアロンコード（Tailwind CSS）
 

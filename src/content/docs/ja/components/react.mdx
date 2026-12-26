@@ -425,11 +425,11 @@ import { NFTMinter } from 'vx3/react';
 | `title` | `string` | `'🎨 Mint NFT'` | カード上部のタイトル。 |
 | `mode` | `'wallet' \| 'rpc' \| 'api'` | `'wallet'` | ウォレット経由、直接 RPC ノード、または API 経由のミント。 |
 | `apiEndpoint` | `string` | `'/api/nft/mint'` | `mode="api"` 時のエンドポイント。 |
-| `rpcUrl` | `string` | `undefined` | API に転送する RPC URL。 |
+| `rpcUrl` | `string` | `undefined` | `rpc` モードで使用する RPC URL（既定 `http://localhost:8545`）、または `api` モードで転送する RPC URL。 |
 | `maxPerWallet` | `number` | `5` | 1回のトランザクションでの最大ミント数。 |
 | `tokenId` | `string \| number` | `undefined` | `api` モード時に渡す tokenId。 |
 | `tokenURI` | `string` | `undefined` | `api` モード時に渡す tokenURI。 |
-| `data` | `string` | `'0x1249c58b'` | `wallet` モード時に送信する calldata。 |
+| `data` | `string` | `'0x1249c58b'` | `wallet` および `rpc` モード時に送信する calldata。 |
 | `className` | `string` | `undefined` | ルート要素の CSS クラス。 |
 | `style` | `CSSProperties` | `undefined` | インラインスタイル。 |
 | `onMintSuccess` | `(result: { txHash: string; quantity: number }) => void` | `undefined` | ミント成功時のコールバック。 |

@@ -25,9 +25,9 @@ vx.getGasFees('http://127.0.0.1:8545').then(console.log);
 
 `require('vx3')` also exposes the same members directly, so `const { getGasFees } = require('vx3')` works too.
 
-### Node.js ES modules
+### Node.js ES modules & browser bundlers
 
-Both default and named imports work in native Node.js ES modules (`.mjs` or `"type": "module"`) as well as bundlers like Vite:
+Default import (`import vx from 'vx3'`) works consistently across TypeScript, Node.js ES modules (`.mjs` or `"type": "module"`), and browser bundlers like Vite. At runtime, Node.js ESM and browser bundles also provide named exports such as `getGasFees` (in TypeScript, access helpers via `vx.getGasFees(...)`, `vx.getRpcUrl()`, or use the declared named exports `instance`, `vx`, `payment`, `mintNFT`):
 
 ```js
 import vx, { getGasFees } from 'vx3';
@@ -38,8 +38,8 @@ const fees = await getGasFees('http://127.0.0.1:8545');
 
 | Member | Description |
 | --- | --- |
-| `getRpcUrl()` | URL of the first RPC endpoint in `vx.config.js` or `vx.config.json`. |
-| `instance(configPath?)` | Loads the config and returns `{ config, configs, rpcUrl }` (first endpoint, all entries, resolved URL). |
+| `getRpcUrl()` | URL of the first RPC endpoint in `vx.config.js` or `vx.config.json` (Node.js only; omitted from browser bundle). |
+| `instance(configPath?)` | Loads the config and returns `{ config, configs, rpcUrl }` (Node.js only; omitted from browser bundle). |
 | `getBlockNumber(rpcUrl)` | Latest block number (`Promise<number>`). |
 | `getBalance(rpcUrl, address)` | Balance in ETH as a `number`. Throws on an empty address. |
 | `getGasFees(rpcUrl)` | Current fee data — see below. |
@@ -88,6 +88,7 @@ try {
 | Function | Description |
 | --- | --- |
 | `loadVxConfig({ path?, optional? })` | Read and validate the config. `optional: true` returns `[]` when the file is missing. |
+| `loadCompilerConfig(options?)` | Read the `compiler` (or `compile`) section from `vx.config.js` / `vx.config.json`, returning `null` if not defined. |
 | `getRpcEndpoints(configs?)` | The RPC entries (IPFS entries skipped). |
 | `getFirstRpcUrl(options?)` | URL of the first RPC endpoint. |
 | `getIpfsEntries(configs?)` | The IPFS entries. |

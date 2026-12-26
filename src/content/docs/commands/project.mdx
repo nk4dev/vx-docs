@@ -12,9 +12,10 @@ Create a new project directory from the bundled template. The directory is `name
 ```bash
 vx3 init
 vx3 init my-app
+vx3 init my-app --sdk-version ^0.1.5
 ```
 
-`name` must be a plain directory name: absolute paths and `.` / `..` segments are rejected.
+`name` must be a plain directory name: absolute paths and `.` / `..` segments are rejected. Pass `--sdk-version <version>` (or `--sdk-version=<version>`) to pin the `vx3` dependency version written to `package.json`.
 
 ## `vx3 create [name]`
 
@@ -30,7 +31,7 @@ vx3 create my-vue-app -t vue
 | Option | Description |
 | --- | --- |
 | `-t, --template <template>` | Framework template to scaffold (`react` or `vue`). |
-| `--sdk-version <version>` | `vx3` version to depend on (used with `--template`). |
+| `--sdk-version <version>` | `vx3` version to depend on (works with or without `--template`). |
 | `--debug` | Link the local `vx3` package (used with `--template`). |
 
 ## See also

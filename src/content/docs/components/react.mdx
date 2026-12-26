@@ -425,11 +425,11 @@ import { NFTMinter } from 'vx3/react';
 | `title` | `string` | `'🎨 Mint NFT'` | Card header title. |
 | `mode` | `'wallet' \| 'rpc' \| 'api'` | `'wallet'` | Mint via browser wallet, direct RPC node, or backend API. |
 | `apiEndpoint` | `string` | `'/api/nft/mint'` | Backend API endpoint when `mode="api"`. |
-| `rpcUrl` | `string` | `undefined` | Optional RPC URL forwarded to the API. |
+| `rpcUrl` | `string` | `undefined` | Optional RPC URL used in `rpc` mode (defaults to `http://localhost:8545`) or forwarded in `api` mode. |
 | `maxPerWallet` | `number` | `5` | Maximum mint quantity per transaction. |
 | `tokenId` | `string \| number` | `undefined` | Optional token ID forwarded in `api` mode. |
 | `tokenURI` | `string` | `undefined` | Optional token URI forwarded in `api` mode. |
-| `data` | `string` | `'0x1249c58b'` | Calldata selector used in `wallet` mode. |
+| `data` | `string` | `'0x1249c58b'` | Calldata selector used in `wallet` and `rpc` modes. |
 | `className` | `string` | `undefined` | Optional container CSS class. |
 | `style` | `CSSProperties` | `undefined` | Optional inline styles. |
 | `onMintSuccess` | `(result: { txHash: string; quantity: number }) => void` | `undefined` | Callback on successful mint. |

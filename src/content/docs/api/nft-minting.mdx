@@ -21,9 +21,8 @@ const { txHash, receipt } = await vx.mintNFT({
 
 | Option | Type | Description |
 | --- | --- | --- |
-| `rpcUrl` | `string` | Required unless `signer` is provided. RPC endpoint. |
-| `privateKey` | `string` | Required unless `signer` is provided. Hex private key of the signer. |
-| `signer` | `Signer` | Optional ethers `Signer` (connected to a provider) in place of `rpcUrl` + `privateKey`. |
+| `rpcUrl` | `string` | **Required.** RPC endpoint. |
+| `privateKey` | `string` | **Required.** Hex private key of the signer. |
 | `contractAddress` | `string` | **Required.** The NFT contract. |
 | `to` | `string` | Recipient. Defaults to the signer's address. |
 | `tokenId` | `number \| bigint` | For `mint(address,uint256)`-style contracts. |
@@ -42,7 +41,7 @@ Without `functionName`, the call is chosen from the options you pass:
 - both → throws: the default ABI has no `(address,uint256,string)` overload. Provide only one, or use `functionName` with a custom `abi`.
 - neither → throws.
 
-The promise resolves after one confirmation with `{ txHash, receipt, to, tokenId }` (`tokenId` is extracted from the ERC-721 `Transfer` event log when emitted). Reverted transactions reject with `Mint failed: <reason>`.
+The promise resolves after one confirmation with `{ txHash, receipt }`.
 
 ## Contract check
 
@@ -51,5 +50,6 @@ Before sending anything, `mintNFT()` verifies that `contractAddress` holds contr
 ## See also
 
 - [API overview](/api)
-- [Preview features](/preview) — `useNFTMinter`, direct RPC mode, and VXC compiler v0.2.0 beta under test.
+- [React components & hooks](/api/react-components) — `useNFTMinter` and `<NFTMinter />` (shipped in `v0.1.5`).
+- [Preview features](/preview) — `useNFTMinter`, direct RPC mode, and other features released in `v0.1.5` (plus VXC compiler v0.2.0 beta).
 - [`vx3 ipfs`](/commands/ipfs) — fetch metadata behind an `ipfs://` URI.

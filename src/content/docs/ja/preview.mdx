@@ -1,25 +1,22 @@
 ---
 title: テスト中の機能
-description: vx3 の features-preview ブランチおよび vx-solc v0.2.0 ベータ版でテスト中の機能。npm にはまだ公開されていません。
+description: vx3@0.1.5 として npm にリリースされた機能と、GitHub 上の vx-solc v0.2.0 ベータ版。
 ---
 
 # テスト中の機能
 
-<Aside type="caution" title="ベータ / プレビュー版">
-  このページの機能はまだテスト中です。`nk4dev/vx` の [`features-preview`](https://github.com/nk4dev/vx/tree/features-preview) ブランチおよび [`nk4dev/vx-solc`](https://github.com/nk4dev/vx-solc) の `master` ブランチにあり、**npm の公開パッケージにはまだ含まれていません**。フラグ、デフォルト値、API 仕様は正式リリースまでに変更される可能性があります。
+<Aside type="tip" title="vx3 v0.1.5 でリリース済み">
+  このページの機能は **`vx3@0.1.5`** として npm にリリースされました（`bun add -g vx3` / `npm install -g vx3` で利用できます）。単体コンパイラパッケージ `@vx3/solc-compiler`（`v0.2.0` ベータ版）は [`nk4dev/vx-solc`](https://github.com/nk4dev/vx-solc) 経由で同梱されており、引き続き GitHub 上でベータ版として提供されています。
 </Aside>
 
-## プレビュー版を試す
+## `vx3` v0.1.5 のインストール
 
-### `vx3` SDK（`features-preview` ブランチ）
+### `vx3` SDK（npm 公開版 `v0.1.5`）
 
 ```bash
-git clone https://github.com/nk4dev/vx
-cd vx
-git switch features-preview
-bun i
-bun run build
-bun link        # このビルドの `vx3` バイナリをグローバルに公開
+bun add -g vx3
+# または
+npm install -g vx3
 ```
 
 ### `@vx3/solc-compiler`（`vx-solc` v0.2.0 ベータ版）
@@ -78,7 +75,8 @@ const { mint, status, txHash, error } = useNFTMinter();
 await mint({
   mode: 'wallet',
   contractAddress: '0x...',
-  tokenURI: 'ipfs://...',
+  priceEth: '0.05',
+  data: '0x1249c58b', // mint() セレクタ。tokenURI は mode: 'api' 時に使用
 });
 ```
 
@@ -108,16 +106,17 @@ module.exports = {
 
 ---
 
-## 5. CLI の軽量化 & ダイレクト JSON-RPC クライアント
+## 5. CLI の軽量化、`--sdk-version`、& ダイレクト JSON-RPC クライアント
 
 - CLI 引数パースおよび `vx.data` ヘルパー（`getBlockNumber`、`getBalance`、`getGasFees`）のランタイム依存を削減し、軽量な JSON-RPC クライアントへ移行しました。
+- `vx3 init` および `vx3 create` で `--sdk-version <version>` オプションを指定し、生成プロジェクトの `vx3` 依存バージョンを固定できるようになりました。
 
 ---
 
 ## フィードバック
 
-テスト中の機能に関する問題は以下の Issue へご報告ください：
-- [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues)（`features-preview` ブランチであることを記載してください）
+問題は以下の Issue へご報告ください：
+- [github.com/nk4dev/vx/issues](https://github.com/nk4dev/vx/issues)
 - [github.com/nk4dev/vx-solc/issues](https://github.com/nk4dev/vx-solc/issues)（`@vx3/solc-compiler` ベータ版について）
 
 ## 関連項目

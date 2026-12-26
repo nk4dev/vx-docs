@@ -120,10 +120,10 @@ SDK からは `vx3/core/config` の `loadCompilerConfig()` で読み込めます
 - **SDK**:
 
 ```ts
-import { getRpcUrl } from 'vx3';
+import vx from 'vx3';
 import { loadVxConfig } from 'vx3/core/config';
 
-const rpcUrl = getRpcUrl();
+const rpcUrl = vx.getRpcUrl();
 const endpoints = loadVxConfig();
 ```
 

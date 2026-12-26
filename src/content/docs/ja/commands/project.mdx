@@ -12,9 +12,10 @@ description: 新しい vx3 プロジェクトを作成します。
 ```bash
 vx3 init
 vx3 init my-app
+vx3 init my-app --sdk-version ^0.1.5
 ```
 
-`name` は単純なディレクトリ名でなければなりません。絶対パスや `.` / `..` を含む指定は拒否されます。
+`name` は単純なディレクトリ名でなければなりません。絶対パスや `.` / `..` を含む指定は拒否されます。`--sdk-version <version>`（または `--sdk-version=<version>`）を指定すると、`package.json` に書き込む `vx3` の依存バージョンを指定できます。
 
 ## `vx3 create [name]`
 
@@ -30,7 +31,7 @@ vx3 create my-vue-app -t vue
 | オプション | 説明 |
 | --- | --- |
 | `-t, --template <template>` | 生成するフレームワークテンプレート（`react` または `vue`）。 |
-| `--sdk-version <version>` | 依存する `vx3` のバージョン（`--template` 指定時）。 |
+| `--sdk-version <version>` | 依存する `vx3` のバージョン（`--template` の有無にかかわらず利用可能）。 |
 | `--debug` | ローカルの `vx3` パッケージをリンク（`--template` 指定時）。 |
 
 ## 関連項目

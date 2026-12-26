@@ -32,6 +32,8 @@ export function MintCard() {
 - **`mode`**: `'wallet'` (browser wallet via `window.ethereum`), `'rpc'` (direct JSON-RPC using `accounts[0]`), or `'api'` (POST to `/api/nft/mint`).
 - **`data`**: Defaults to `'0x1249c58b'` (`mint()`); pass a custom selector if your contract uses another mint function.
 
+> **Note**: The `title`, `mode`, and `data` props above apply to `vx3/react`. The `vx3/vue` `<NFTMinter />` runs in browser-wallet mode only and accepts `contractAddress`, `priceEth`, and `maxPerWallet` — see [Vue 3 Components](/components/vue).
+
 For custom UIs, call `useNFTMinter()` directly from `vx3/react`.
 
 ## Programmatic Backend Minting (`vx.mintNFT`)
