@@ -115,8 +115,13 @@ It resolves with the [`mintNFT()`](/api/nft-minting) result plus `contractAddres
 The pieces are exported separately:
 
 - `deployNFT({ rpcUrl, privateKey, name?, symbol? })` deploys the bundled collection and resolves with `{ contractAddress, txHash, name, symbol }`.
-- `buildTokenURI({ name?, description?, image? })` returns the `data:` URI.
+- `buildTokenURI({ name?, description?, image? })` returns the `data:` URI (UTF-8 browser-safe via `TextEncoder` + `btoa` when Node's `Buffer` is absent).
 - `mintNFT()` accepts a `signer` in place of `privateKey`, and its result gains `to` and `tokenId` (read from the ERC-721 `Transfer` event).
+
+### Dual ESM / Browser Support on `features-preview`
+
+- **Native Node.js ESM**: `import { quickMint, deployNFT, buildTokenURI, cloud } from 'vx3'` works directly alongside `default` imports.
+- **Browser bundle (`index.browser.mjs`)**: Exports browser-safe `mintNFT`, `deployNFT`, `buildTokenURI`, `payment`, `sendPayment`, data helpers, and React UI components/hooks with zero Node built-ins. Node-only filesystem utilities (`quickMint`, `cloud`, `getRpcUrl`, `instance`, `vx3/core/config`) are omitted from the browser entry.
 
 ## Feedback
 
@@ -126,3 +131,4 @@ Report problems with preview features at [github.com/nk4dev/vx/issues](https://g
 
 - [`vx3 nft mint`](/commands/nft) — the released command.
 - [Minting NFTs programmatically](/api/nft-minting) — the released `mintNFT()`.
+- [Cloud CLI](/commands/cloud) and [Cloud API](/api/cloud) — `vx3 login`, `vx3 logout`, `vx3 sync`, and `vx.cloud`.

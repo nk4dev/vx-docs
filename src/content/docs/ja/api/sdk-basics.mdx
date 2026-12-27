@@ -5,7 +5,9 @@ description: コードから RPC、ブロック番号、残高、ガス代を読
 
 # SDK の基本
 
-### TypeScript / ESM
+### TypeScript / ネイティブ ESM
+
+`vx3` はデュアル CJS/ESM ビルドを提供しており、Vite や Next.js などのバンドラーだけでなく、Node.js のネイティブ ES モジュール（`.mjs` または `"type": "module"`）でもデフォルト import と名前付き import の両方が動作します。
 
 ```ts
 import vx from 'vx3';
@@ -16,6 +18,25 @@ const balance = await vx.getBalance(rpc, '0xAddress');
 const gas = await vx.getGasFees(rpc);
 ```
 
+TypeScript または Node.js のネイティブ ESM での名前付き import の例:
+
+```ts
+import {
+  getRpcUrl,
+  getBlockNumber,
+  getBalance,
+  getGasFees,
+  payment,
+  nft,
+  mintNFT,
+  instance,
+} from 'vx3';
+
+const fees = await getGasFees('http://127.0.0.1:8545');
+```
+
+> **デフォルトの `vx` と名前付きの `vx` の違い:** `import vx from 'vx3'` は SDK 全体（`vx.getRpcUrl`、`vx.getBlockNumber`、`vx.getBalance`、`vx.getGasFees`、`vx.payment`、`vx.nft`、`vx.mintNFT`、`vx.instance`、`vx.data`）を返します。一方、名前付きエクスポート `import { vx } from 'vx3'` は `data` 名前空間（`{ getBlockNumber, getBalance, getGasFees }`）のみを指します。
+
 ### CommonJS
 
 ```js
@@ -25,14 +46,15 @@ vx.getGasFees('http://127.0.0.1:8545').then(console.log);
 
 `require('vx3')` は同じメンバーを直接公開しているため、`const { getGasFees } = require('vx3')` と書くこともできます。
 
-### Node.js の ES モジュール
+## エントリーポイントとブラウザ対応
 
-このパッケージは CommonJS です。Node.js のネイティブ ES モジュール（`.mjs`、または `"type": "module"`）からは、デフォルト import を使ってください。`import { getGasFees } from 'vx3'` は Node に拒否されます。Vite などのバンドラーではどちらの形式も使えます。
-
-```js
-import vx from 'vx3';
-const fees = await vx.getGasFees('http://127.0.0.1:8545');
-```
+| エントリーポイント | 環境 | エクスポートと備考 |
+| --- | --- | --- |
+| `vx3` | Node.js (ESM / CJS) | フル SDK（`default`、`data`/`vx`、`getRpcUrl`、`instance`、`getBlockNumber`、`getBalance`、`getGasFees`、`payment`、`nft`、`mintNFT`、`faucet`、`fundWallet`、`setDummyBalance`、`DEFAULT_FAUCET_AMOUNT_ETH`、遅延読み込みの React バインディング）。 |
+| `vx3`（`browser` 条件） | ブラウザバンドラー | Node 組み込みモジュール（`fs`、`path`、`module`）を含まないブラウザ向け ESM バンドル（`index.browser.mjs`）に解決されます。`default`、`data`/`vx`、`getBlockNumber`、`getBalance`、`getGasFees`、`payment`、`sendPayment`、`nft`、`mintNFT`、`faucet`、`fundWallet`、`setDummyBalance`、`DEFAULT_FAUCET_AMOUNT_ETH`、`requestDummyBalance`、および React コンポーネント/フックをエクスポートします。ディスク上の設定を読むヘルパー（`getRpcUrl`、`instance`、`vx3/core/config`）は含まれません。 |
+| `vx3/react` | ブラウザ & Node (ESM / CJS) | ブラウザ対応の React UI コンポーネント & フック（`ConnectWallet`、`SendPayment`、`GasTracker`、`NFTMinter`、`Payment`、`useWallet`、`useGasTracker`、`usePayment`、`usePaymentStatus`、`usePaymentDialog`、`requestDummyBalance`、`sendETHRequestQuery`）。Node 組み込みモジュールや Vue への依存はありません。 |
+| `vx3/vue` | ブラウザ & Node (ESM / CJS) | ブラウザ対応の Vue 3 UI コンポーネント & Composable（`ConnectWallet`、`SendPayment`、`GasTracker`、`NFTMinter`、`useWallet`、`useGasTracker`、`requestDummyBalance`）。Node 組み込みモジュールや React への依存はありません。 |
+| `vx3/core/config` | Node.js (ESM / CJS) | `vx.config.json` のローダーおよびバリデーター（`loadVxConfig`、`getFirstRpcUrl`、`VxConfigError` など）。 |
 
 ## リファレンス
 
@@ -45,6 +67,8 @@ const fees = await vx.getGasFees('http://127.0.0.1:8545');
 | `getGasFees(rpcUrl)` | 現在の手数料データ — 下記を参照してください。 |
 | `payment.sendPayment(opts)` | [支払い](/ja/api/payments)を参照してください。 |
 | `mintNFT(opts)` / `nft.mintNFT` | [NFT のミント](/ja/api/nft-minting)を参照してください。 |
+| `fundWallet(opts)` / `setDummyBalance(...)` / `faucet` | ローカル開発チェーンでテスト用ダミー残高を付与・設定します — [フォーセットとダミー残高](/ja/api/faucet)を参照してください。 |
+| `requestDummyBalance(opts)` | ブラウザから `POST /api/faucet` を呼び出すヘルパー（`vx3/react` / `vx3/vue` / `vx3`） — [フォーセットとダミー残高](/ja/api/faucet)を参照してください。 |
 | `cloud` | クラウド認証とプロジェクト同期 — [クラウド API](/ja/api/cloud) を参照してください。 |
 | `data`（名前付きエクスポート `vx` でもあります） | `getBlockNumber`、`getBalance`、`getGasFees` を持つ名前空間。 |
 | `GasFees`（型） | `getGasFees()` の戻り値の型: `import type { GasFees } from 'vx3'`。 |

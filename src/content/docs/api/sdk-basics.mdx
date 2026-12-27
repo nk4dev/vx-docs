@@ -5,7 +5,9 @@ description: Reading RPC, block number, balance, and gas fees from code.
 
 # SDK basics
 
-### TypeScript / ESM
+### TypeScript / Native ESM
+
+`vx3` ships a dual CJS/ESM build with full native Node.js ES module support (`.mjs` or `"type": "module"`) as well as bundler support (Vite, Next.js, etc.). Both default and named imports work:
 
 ```ts
 import vx from 'vx3';
@@ -16,6 +18,25 @@ const balance = await vx.getBalance(rpc, '0xAddress');
 const gas = await vx.getGasFees(rpc);
 ```
 
+Named imports in TypeScript or native Node.js ESM:
+
+```ts
+import {
+  getRpcUrl,
+  getBlockNumber,
+  getBalance,
+  getGasFees,
+  payment,
+  nft,
+  mintNFT,
+  instance,
+} from 'vx3';
+
+const fees = await getGasFees('http://127.0.0.1:8545');
+```
+
+> **Default `vx` vs named `vx`:** `import vx from 'vx3'` gives you the full SDK object (`vx.getRpcUrl`, `vx.getBlockNumber`, `vx.getBalance`, `vx.getGasFees`, `vx.payment`, `vx.nft`, `vx.mintNFT`, `vx.instance`, `vx.data`). The named export `import { vx } from 'vx3'` is only the `data` namespace (`{ getBlockNumber, getBalance, getGasFees }`).
+
 ### CommonJS
 
 ```js
@@ -25,14 +46,15 @@ vx.getGasFees('http://127.0.0.1:8545').then(console.log);
 
 `require('vx3')` also exposes the same members directly, so `const { getGasFees } = require('vx3')` works too.
 
-### Node.js ES modules
+## Entry points & browser support
 
-The package is CommonJS. From a native Node.js ES module (`.mjs`, or `"type": "module"`), use the default import — `import { getGasFees } from 'vx3'` is rejected by Node. Bundlers such as Vite accept both forms.
-
-```js
-import vx from 'vx3';
-const fees = await vx.getGasFees('http://127.0.0.1:8545');
-```
+| Entry point | Environment | Exports & Notes |
+| --- | --- | --- |
+| `vx3` | Node.js (ESM / CJS) | Full SDK (`default`, `data`/`vx`, `getRpcUrl`, `instance`, `getBlockNumber`, `getBalance`, `getGasFees`, `payment`, `nft`, `mintNFT`, `faucet`, `fundWallet`, `setDummyBalance`, `DEFAULT_FAUCET_AMOUNT_ETH`, and lazy React bindings). |
+| `vx3` (`browser` condition) | Browser bundlers | Resolves to a browser-safe ESM bundle (`index.browser.mjs`) with zero Node built-ins (`fs`, `path`, `module`). Exports `default`, `data`/`vx`, `getBlockNumber`, `getBalance`, `getGasFees`, `payment`, `sendPayment`, `nft`, `mintNFT`, `faucet`, `fundWallet`, `setDummyBalance`, `DEFAULT_FAUCET_AMOUNT_ETH`, `requestDummyBalance`, and React components/hooks. Disk-reading helpers (`getRpcUrl`, `instance`, `vx3/core/config`) are omitted. |
+| `vx3/react` | Browser & Node (ESM / CJS) | Browser-safe React UI components & hooks (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`, `useWallet`, `useGasTracker`, `usePayment`, `usePaymentStatus`, `usePaymentDialog`, `requestDummyBalance`, `sendETHRequestQuery`) with zero Node built-ins and zero Vue imports. |
+| `vx3/vue` | Browser & Node (ESM / CJS) | Browser-safe Vue 3 UI components & composables (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `useWallet`, `useGasTracker`, `requestDummyBalance`) with zero Node built-ins and zero React imports. |
+| `vx3/core/config` | Node.js (ESM / CJS) | `vx.config.json` loader and validator (`loadVxConfig`, `getFirstRpcUrl`, `VxConfigError`, etc.). |
 
 ## Reference
 
@@ -45,6 +67,8 @@ const fees = await vx.getGasFees('http://127.0.0.1:8545');
 | `getGasFees(rpcUrl)` | Current fee data — see below. |
 | `payment.sendPayment(opts)` | See [Payments](/api/payments). |
 | `mintNFT(opts)` / `nft.mintNFT` | See [NFT minting](/api/nft-minting). |
+| `fundWallet(opts)` / `setDummyBalance(...)` / `faucet` | Grant or set dummy test ETH on local dev chains — see [Faucet & dummy balance](/api/faucet). |
+| `requestDummyBalance(opts)` | Browser helper to call `POST /api/faucet` (`vx3/react`, `vx3/vue`, `vx3`) — see [Faucet & dummy balance](/api/faucet). |
 | `cloud` | Cloud authentication and project synchronization — see [Cloud API](/api/cloud). |
 | `data` (also the named export `vx`) | The namespace holding `getBlockNumber`, `getBalance` and `getGasFees`. |
 | `GasFees` (type) | The return type of `getGasFees()`: `import type { GasFees } from 'vx3'`. |

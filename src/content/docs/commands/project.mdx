@@ -7,14 +7,23 @@ description: Scaffold a new vx3 project.
 
 ## `vx3 init [name]`
 
-Create a new project directory from the bundled template. The directory is `name` inside the current directory, or `my-vx-project` when omitted. The command fails if the directory already exists.
+Create a new project directory from the bundled template, or integrate `vx3` into an existing Vite project.
 
 ```bash
 vx3 init
+vx3 init .
 vx3 init my-app
 ```
 
-`name` must be a plain directory name: absolute paths and `.` / `..` segments are rejected.
+### Behavior
+
+- **New directory**: When `name` does not exist yet (or `my-vx-project` when `name` is omitted outside a Vite project), creates the directory with `package.json`, `vx.config.json`, and sample contract files. Fails if a non-Vite directory with the same name already exists.
+- **Current directory (`.`)**: Initializes in the current directory when it is empty (ignoring `.git`), or triggers the Vite confirmation flow below if a Vite project is detected. Fails if the directory is non-empty and not a Vite project.
+- **Existing Vite project detection**: Regardless of whether `.` is specified or omitted (or when `name` points to an existing Vite project directory), `vx3 init` detects Vite via `vite.config.*`, a `vite` dependency, or a `vite` script and prompts `(y/N)` before making any changes:
+  - **`y` / `yes`**: Preserves existing Vite files and merges `package.json` cleanly (keeps existing scripts and dependencies, adds `scripts["vx:api"]` = `"vx3 api --debug"` and `dependencies.vx3` if not already set), then copies/overwrites the bundled template files (`vx.config.json`, `contracts/Sample.sol`, `sample.js`, `sample.sol`).
+  - **`N` / Enter / cancel**: Exits cleanly without modifying any files.
+
+When specifying a subdirectory name, `name` must be a plain directory name without absolute paths or `..` traversal segments (`.` alone is allowed for the current directory).
 
 ## `vx3 create [name]`
 

@@ -16,7 +16,7 @@ const t = {
   en: {
     metaTitle: "vx3 — Developer-First Web3 Toolkit",
     metaDesc: "Build, compile, inspect, and ship EVM applications with a unified CLI, in-house Solidity compiler, and real-time dashboard.",
-    versionTag: "vx3 CLI v0.1",
+    versionTag: "vx3 CLI v0.1.3",
     headline: "The EVM development toolkit built for speed and clarity",
     lead: "vx3 brings smart contract compilation, local telemetry, multi-chain ethers v6 helpers, and regulatory guidance into a single, cohesive command-line experience.",
     gettingStartedCta: "Getting Started",
@@ -33,7 +33,7 @@ const t = {
     step3Title: "3. Launch development cockpit",
     step3Desc: "Spin up the local API proxy and open real-time telemetry dashboard in your browser.",
     readFullGuide: "Read complete Getting Started guide",
-    workflowHeading: "Four tools, zero context switching",
+    workflowHeading: "Three tools, zero context switching",
     workflowLead: "Engineered to replace fragmented toolchains with concise, dependable commands.",
     workflow1Tag: "Scaffold",
     workflow1Title: "Production project templates",
@@ -44,9 +44,6 @@ const t = {
     workflow3Tag: "Inspect",
     workflow3Title: "Live developer cockpit",
     workflow3Desc: "Run vx3 dash to stream block height, base and priority gas fees, RPC roundtrip latency, and local transaction history in a clean browser view.",
-    workflow4Tag: "Comply",
-    workflow4Title: "Digital asset legal guidance",
-    workflow4Desc: "Actionable overviews of cryptographic asset compliance and token classification across Japan (PSA/FIEA), the EU (MiCA), and the US.",
     sdkHeading: "Typed, predictable SDK integration",
     sdkLead: "Call CLI utilities directly from terminal or import typed TypeScript methods into your dApp backend.",
     ctaHeading: "Start building with vx3 today",
@@ -56,9 +53,9 @@ const t = {
   ja: {
     metaTitle: "vx3 — 開発者のための次世代 Web3 ツールキット",
     metaDesc: "EVM アプリケーションの開発・コンパイル・監視・リリースをひとつに。内蔵 Solidity コンパイラ VXC とリアルタイム開発ダッシュボードを同梱。",
-    versionTag: "vx3 CLI v0.1",
+    versionTag: "vx3 CLI v0.1.3",
     headline: "EVM 開発に必要なすべてを、ひとつのツールキットに",
-    lead: "vx3 はスマートコントラクトのコンパイルからローカル開発コックピット、マルチチェーン送金、暗号資産の法規制ガイドまでを統合した開発者向けツールセットです。",
+    lead: "vx3 はスマートコントラクトのコンパイルからローカル開発コックピット、マルチチェーン送金までを統合した開発者向けツールセットです。",
     gettingStartedCta: "はじめかた",
     githubCta: "GitHub を見る",
     copyCommand: "bun add -g vx3",
@@ -84,9 +81,6 @@ const t = {
     workflow3Tag: "監視・検証",
     workflow3Title: "リアルタイム開発コックピット",
     workflow3Desc: "`vx3 dash` で最新ブロック高、基本ガス代・優先ガス代、RPC レイテンシ、SSE イベントを可視化するローカルダッシュボードを起動。",
-    workflow4Tag: "法規制対応",
-    workflow4Title: "暗号資産コンプライアンス",
-    workflow4Desc: "日本（資金決済法・金商法）、EU（MiCA・資金移動規制）、米国（SEC・CFTC）の最新法制を網羅した実装ガイドを同梱。",
     sdkHeading: "型安全な TypeScript SDK",
     sdkLead: "ターミナルからの対話実行だけでなく、フロントエンドやサーバーサイドへ直接インポートして利用できます。",
     ctaHeading: "vx3 で Web3 アプリケーションの開発を始めましょう",
@@ -102,7 +96,6 @@ const skillsHref = withBase(isJa ? "/ja/skills" : "/skills", import.meta.env.BAS
 const whyHref = withBase(isJa ? "/ja/why-vx3" : "/why-vx3", import.meta.env.BASE_URL);
 const commandsHref = withBase(isJa ? "/ja/commands" : "/commands", import.meta.env.BASE_URL);
 const apiHref = withBase(isJa ? "/ja/api" : "/api", import.meta.env.BASE_URL);
-const legalHref = withBase(isJa ? "/ja/legal" : "/legal", import.meta.env.BASE_URL);
 const sitemapHref = withBase(isJa ? "/ja/sitemap" : "/sitemap", import.meta.env.BASE_URL);
 const githubHref = "https://github.com/nk4dev/vx";
 const developerHref = "https://nknighta.me/?utm_source=vx3_docs&utm_medium=footer&utm_campaign=vx3";
@@ -119,7 +112,7 @@ const workflowItems = [
     tag: t.workflow2Tag,
     title: t.workflow2Title,
     desc: t.workflow2Desc,
-    cmd: "vx3 compile Vault.sol",
+    cmd: "vx3 compile contracts/Sample.sol",
     href: withBase(isJa ? "/ja/commands/compile" : "/commands/compile", import.meta.env.BASE_URL),
   },
   {
@@ -128,13 +121,6 @@ const workflowItems = [
     desc: t.workflow3Desc,
     cmd: "vx3 dash --open",
     href: withBase(isJa ? "/ja/commands/dashboard" : "/commands/dashboard", import.meta.env.BASE_URL),
-  },
-  {
-    tag: t.workflow4Tag,
-    title: t.workflow4Title,
-    desc: t.workflow4Desc,
-    cmd: "vx3 legal --region jp",
-    href: legalHref,
   },
 ];
 ---
@@ -233,14 +219,14 @@ const workflowItems = [
 
               <div>
                 <span class="text-slate-500">$ </span>
-                <span class="text-cyan-300">vx3 compile</span> contracts/Vault.sol
-                <div class="text-slate-400 pl-3 text-[11px]">VXC v0.8.26 • 248 opcodes optimized</div>
+                <span class="text-cyan-300">vx3 compile</span> contracts/Sample.sol
+                <div class="text-slate-400 pl-3 text-[11px]">✅ vxc: compiled 1 contract(s) → artifacts/vxc</div>
               </div>
 
               <div>
                 <span class="text-slate-500">$ </span>
                 <span class="text-cyan-300">vx3 dash</span>
-                <div class="text-emerald-400 pl-3 text-[11px]">Live dashboard: localhost:8545/dash</div>
+                <div class="text-emerald-400 pl-3 text-[11px]">Local: http://127.0.0.1:4000</div>
               </div>
 
               <div class="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
@@ -329,7 +315,7 @@ const workflowItems = [
       </div>
     </section>
 
-    {/* Section: Four Core Capabilities */}
+    {/* Section: Core Capabilities */}
     <section class="border-t border-border bg-muted/20 py-12 sm:py-20">
       <div class="max-w-5xl mx-auto px-4 sm:px-6">
         <div class="max-w-2xl mb-10">
@@ -341,7 +327,7 @@ const workflowItems = [
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
           {workflowItems.map((item) => (
             <a
               href={item.href}
@@ -394,13 +380,17 @@ const workflowItems = [
               <span class="text-slate-300">payment.ts</span>
               <span class="text-slate-400">TypeScript</span>
             </div>
-            <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm text-slate-300 overflow-x-auto leading-relaxed"><code><span class="text-violet-400">import</span> &#123; vx &#125; <span class="text-violet-400">from</span> <span class="text-emerald-400">"vx3"</span>;
+            <pre class="p-4 sm:p-5 font-mono text-xs sm:text-sm text-slate-300 overflow-x-auto leading-relaxed"><code><span class="text-violet-400">import</span> vx <span class="text-violet-400">from</span> <span class="text-emerald-400">"vx3"</span>;
 
-<span class="text-slate-500">// Fetch current base & priority fee parameters</span>
-<span class="text-violet-400">const</span> fees = <span class="text-violet-400">await</span> vx.<span class="text-sky-300">getGasFees</span>();
+<span class="text-violet-400">const</span> rpcUrl = vx.<span class="text-sky-300">getRpcUrl</span>();
+
+<span class="text-slate-500">// Fetch current base &amp; priority fee parameters</span>
+<span class="text-violet-400">const</span> fees = <span class="text-violet-400">await</span> vx.<span class="text-sky-300">getGasFees</span>(rpcUrl);
 
 <span class="text-slate-500">// Route an optimized transfer</span>
-<span class="text-violet-400">const</span> receipt = <span class="text-violet-400">await</span> vx.payment.<span class="text-sky-300">sendPayment</span>(&#123;
+<span class="text-violet-400">const</span> &#123; txHash, receipt &#125; = <span class="text-violet-400">await</span> vx.payment.<span class="text-sky-300">sendPayment</span>(&#123;
+  rpcUrl,
+  privateKey: process.env.PRIVATE_KEY!,
   to: <span class="text-emerald-400">"0x742d35Cc6634C0532925a3b844Bc454e4438f44e"</span>,
   amountEth: <span class="text-emerald-400">"0.05"</span>,
 &#125;);</code></pre>
@@ -478,9 +468,6 @@ const workflowItems = [
           </a>
           <a href={apiHref} class="hover:text-foreground transition-colors no-underline">
             API
-          </a>
-          <a href={legalHref} class="hover:text-foreground transition-colors no-underline">
-            {isJa ? "法規制" : "Regulations"}
           </a>
           <a href={sitemapHref} class="hover:text-foreground transition-colors no-underline">
             {isJa ? "サイトマップ" : "Sitemap"}

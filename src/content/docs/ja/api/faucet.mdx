@@ -1,0 +1,133 @@
+---
+title: フォーセットとダミー残高
+description: fundWallet()、setDummyBalance()、requestDummyBalance() を使ってテスト用ウォレットに残高を付与します。
+---
+
+# フォーセットとダミー残高
+
+ローカル開発ノード上のウォレットへテスト用ダミー ETH をプログラムから付与するには `fundWallet()` と `setDummyBalance()` を使用します。ブラウザアプリから [`vx3 api`](/ja/commands/api-server) 経由で付与する場合は `requestDummyBalance()` または `<ConnectWallet autoFund />` を使用します。
+
+## サーバー / Node での利用（`fundWallet` & `setDummyBalance`）
+
+```ts
+import vx, {
+  fundWallet,
+  setDummyBalance,
+  DEFAULT_FAUCET_AMOUNT_ETH,
+} from 'vx3';
+
+// http://127.0.0.1:8545 上のアドレスにデフォルトの 100 ETH を追加
+const added = await fundWallet({
+  address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+});
+
+// 残高をちょうど 250 ETH に上書き設定
+const overwritten = await setDummyBalance(
+  '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+  '250',
+  'http://127.0.0.1:8545'
+);
+
+// デフォルトエクスポート `vx` からも呼び出し可能
+await vx.fundWallet({
+  address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+  amountEth: DEFAULT_FAUCET_AMOUNT_ETH,
+});
+```
+
+### `FundWalletOptions`
+
+| オプション | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `address` | `string` | *（必須）* | 付与対象の EVM アドレス。 |
+| `amountEth` | `string` | `"100"` | ETH 単位の金額（10 進数文字列。`"add"` モードでは `> 0`、`"set"` モードでは `>= 0`）。 |
+| `rpcUrl` | `string` | `"http://127.0.0.1:8545"` | ローカルループバックの JSON-RPC URL。 |
+| `mode` | `"add" \| "set"` | `"add"` | `"add"` は現在残高に加算、`"set"` は指定額で上書きします。 |
+| `funderPrivateKey` | `string` | Hardhat アカウント `(0)` | ノードが `*_setBalance` 非対応で通常送金にフォールバックする場合にのみ使用する秘密鍵。 |
+
+### `FundWalletResult`
+
+| フィールド | 型 | 説明 |
+| --- | --- | --- |
+| `address` | `string` | チェックサム付きの付与対象アドレス。 |
+| `amountEth` | `string` | 付与・送金された ETH 額。 |
+| `previousBalanceEth` | `string` | 付与前の残高。 |
+| `balanceEth` | `string` | 付与直後の残高。 |
+| `method` | `"hardhat_setBalance" \| "anvil_setBalance" \| "evm_setAccountBalance" \| "transfer"` | 実際に使用された付与方式。 |
+| `chainId` | `number` | ローカル開発チェーン ID（`31337`、`1337`、`31338`、または `13370`）。 |
+| `txHash` | `string \| undefined` | `"transfer"` フォールバックが使われた場合のトランザクションハッシュ。 |
+
+### 補助関数（`vx3` / `vx3.faucet`）
+
+| 関数 | 説明 |
+| --- | --- |
+| `getConnectedRpcAccounts(rpcUrl?)` | ローカルループバック RPC の `eth_accounts` を取得します。 |
+| `isLocalDevRpcUrl(rpcUrl)` | `rpcUrl` が `localhost`、`127.0.0.1`、`::1` 上の `http(s)` / `ws(s)` である場合 `true` を返します。 |
+| `assertLocalDevChain(rpcUrl, chainId)` | ローカルループバック URL かつ開発チェーン ID（`31337`、`1337`、`31338`、`13370`）でない場合に例外をスローします。 |
+
+## ブラウザ・自動付与での利用（`requestDummyBalance`）
+
+ブラウザアプリ側に秘密鍵を持たせたり直接 `hardhat_setBalance` を呼んだりする代わりに、[`vx3 api --auto-fund`](/ja/commands/api-server) を起動して `ConnectWallet` / `useWallet`（または `requestDummyBalance()`）から `POST /api/faucet` を呼び出します。
+
+### ヘルパー API サーバーを起動する
+
+```bash
+vx3 api --port 8546 --auto-fund 100 --rpc http://127.0.0.1:8545 --allow-origin http://localhost:5173
+```
+
+### ウォレット接続時の自動付与
+
+React（`vx3/react`）または Vue（`vx3/vue`）の `<ConnectWallet />` や `useWallet()` に `autoFund` を渡します。
+
+```tsx
+import { ConnectWallet } from 'vx3/react';
+
+<ConnectWallet
+  autoFund={{ enabled: true, amountEth: '100', rpcUrl: 'http://127.0.0.1:8545' }}
+  onFunded={(result) => {
+    if (result.funded) {
+      console.log(`${result.amountEth} ETH を付与しました（残高: ${result.balanceEth} ETH）`);
+    }
+  }}
+/>;
+```
+
+### ブラウザ用ヘルパーを直接呼び出す
+
+`requestDummyBalance` は Node.js 組み込みモジュールを含まないブラウザ対応関数として `vx3/react`、`vx3/vue`、`vx3` からエクスポートされています。
+
+```ts
+import { requestDummyBalance } from 'vx3/react';
+
+const res = await requestDummyBalance({
+  address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+  amountEth: '100',
+  endpoint: '/api/faucet',
+  auto: false,
+});
+```
+
+#### `AutoFundOptions`
+
+| オプション | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `enabled` | `boolean` | `true` | 接続時の自動付与を有効／無効にします。 |
+| `amountEth` | `string` | サーバーの `--auto-fund` 指定値（`"100"`） | リクエストする ETH 額。 |
+| `endpoint` | `string` | `"/api/faucet"` | `POST` 先のヘルパー API エンドポイント。 |
+| `rpcUrl` | `string` | サーバーの `--rpc` / `vx.config.json` | `/api/faucet` に転送する任意のローカル開発 RPC URL。 |
+| `minBalanceEth` | `string` | `undefined` | ウォレット残高がこの値以上の場合は付与をスキップします。 |
+| `mode` | `"add" \| "set"` | `"add"` | `"add"` で加算、`"set"` で指定額に上書きします。 |
+
+#### `RequestAutoFundResult`
+
+`{ funded, alreadyFunded?, skipped?, reason?, address?, amountEth?, previousBalanceEth?, balanceEth?, method?, chainId?, txHash? }` を返します。
+
+> **安全制限:** `fundWallet()` および `POST /api/faucet` はいずれも、ループバック RPC URL（`127.0.0.1`、`localhost`、`::1`）とローカル開発チェーン ID（`31337`、`1337`、`31338`、`13370`）に対してのみ動作します。
+
+## 関連項目
+
+- [API の概要](/ja/api)
+- [`vx3 faucet`](/ja/commands/faucet) — ダミー残高を付与する CLI コマンド。
+- [`vx3 api`](/ja/commands/api-server) — `--auto-fund`、`POST /api/faucet`、`GET /api/faucet/status`。
+- [React コンポーネントとフック](/ja/api/react-components) — `useWallet({ autoFund })` の詳細。
+- [React コンポーネント](/ja/components/react) · [Vue 3 コンポーネント](/ja/components/vue) — `<ConnectWallet autoFund />` の使い方。

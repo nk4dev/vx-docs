@@ -5,31 +5,37 @@ description: 独自コンパイラ VXC で Solidity をコンパイルします�
 
 # `vx3 compile`
 
-独自コンパイラ VXC を使って Solidity をコンパイルします: `vx3 compile <entry.sol> [options]`。
+独自コンパイラ VXC（従来の同梱 `packages/vxc` に代わり、`vx3` の依存パッケージとして自動インストールされる `@vx3/solc-compiler` を使用）を使って Solidity をコンパイルします: `vx3 compile <entry.sol> [options]`。
 
 ```bash
 vx3 compile contracts/Token.sol \
   --out build \
   --optimize --runs 1000 \
   --evm cancun \
+  --via-ir \
+  -I contracts/lib \
   --remap @openzeppelin/=node_modules/@openzeppelin/
 ```
 
 | オプション | デフォルト | 説明 |
 | --- | --- | --- |
 | `-o, --out <dir>` | `artifacts/vxc` | 出力ディレクトリ。 |
-| `--optimize` | オフ | オプティマイザを有効にします。 |
-| `--runs <n>` | `200` | オプティマイザの runs 値。 |
+| `--optimize` | オフ | オプティマイザを有効にします（真偽値フラグ）。 |
+| `--runs <n>` | `200` | オプティマイザの runs 値（0 以上の整数）。 |
 | `--evm <version>` | コンパイラのデフォルト | 対象の EVM バージョン（例: `cancun`）。 |
 | `--base <dir>` | カレントディレクトリ | import 解決の基準パス。 |
+| `--via-ir` | オフ | Yul IR パイプライン経由でコンパイルします。 |
 | `--metadata` | オフ | Solidity のメタデータを出力します。 |
+| `-I, --include <dir>` | — | import 検索パスを追加します（複数指定可）。 |
 | `--remap k=v` | — | import リマッピングを追加します（`--remap k=v` または `--remap=k=v`、複数指定可）。 |
+
+未知のオプション、オプション値の欠落、不正な `--runs` 値、不正な形式の `--remap` 指定はいずれも終了コード `1` で即座に失敗します。
 
 アーティファクト（`<Contract>.json` と `vxc.manifest.json`）は `--out` に書き出され、そのままデプロイに使用できます。警告は標準エラー出力に表示され、コンパイルエラーが 1 つでも報告されると、コマンドは終了コード `1` で終了します（エラー時はアーティファクトは書き出されません）。
 
 ## アーティファクト形式
 
-コンパイルされた各コントラクトは `<ContractName>.json` として出力されます。
+コンパイルされた各コントラクトは `<ContractName>.json` として出力されます。複数のソースファイルで同名のコントラクトが存在する場合は、衝突を避けるため `<safeSource>_<ContractName>.json` として出力されます。
 
 ```json
 {
@@ -40,7 +46,7 @@ vx3 compile contracts/Token.sol \
   "deployedBytecode": "0x6080...",
   "compiler": {
     "name": "vxc",
-    "backend": "0.8.38",
+    "backend": "0.8.30+commit...",
     "pragma": "^0.8.20"
   },
   "metadata": "{...}"
@@ -52,15 +58,21 @@ vx3 compile contracts/Token.sol \
 ```json
 {
   "compiler": "vxc",
-  "generatedAt": "2026-11-05T...",
+  "generatedAt": "2026-11-20T...",
   "sources": ["contracts/Token.sol"],
-  "contracts": [{ "name": "Token", "source": "contracts/Token.sol" }]
+  "contracts": [
+    {
+      "name": "Token",
+      "source": "contracts/Token.sol",
+      "artifact": "Token.json"
+    }
+  ]
 }
 ```
 
 ## プログラマティック API
 
-TypeScript / JavaScript から直接利用することもできます。
+`@vx3/solc-compiler` を通じて TypeScript / JavaScript から直接利用することもできます。デュアル CJS/ESM エクスポート（`.`、`./compiler`、`./lexer`、`./resolver`、`./cli`）と、スタンドアロン CLI バイナリ（`vxc`、`solc-compiler`）を提供しています。
 
 ```ts
 import { VXCompiler } from '@vx3/solc-compiler';
@@ -71,7 +83,11 @@ const { artifacts, errors, sources } = compiler.compile({
   outDir: 'build',
   optimizer: { enabled: true, runs: 1000 },
   evmVersion: 'cancun',
+  viaIR: true,
+  includePaths: ['contracts/lib'],
   remappings: { '@openzeppelin/': 'node_modules/@openzeppelin/' },
+  metadata: true,
+  emitArtifacts: true,
 });
 ```
 

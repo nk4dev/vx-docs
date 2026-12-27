@@ -1,0 +1,60 @@
+---
+title: faucet
+description: Grant dummy test ETH to a wallet on a local development chain.
+---
+
+# `vx3 faucet`
+
+Grant dummy test ETH to an address on a local development chain (`100` ETH by default):
+
+```bash
+vx3 faucet                                      # fund eth_accounts[0] with 100 ETH
+vx3 faucet 0xRecipientAddress                   # add 100 ETH to the given address
+vx3 faucet 0xRecipientAddress 50                # add 50 ETH
+vx3 faucet 0xRecipientAddress 250 --set         # set exact balance to 250 ETH
+vx3 faucet --all 100 --rpc http://127.0.0.1:8545
+```
+
+## Arguments
+
+| Argument | Default | Description |
+| --- | --- | --- |
+| `address` | `eth_accounts[0]` | Target wallet address. When omitted, `vx3` queries `eth_accounts` on the local RPC and funds the first account (or all accounts with `--all`). |
+| `amount` | `100` | Amount in ETH (decimal string). If a single numeric positional argument is passed (e.g. `vx3 faucet 50`), it is treated as `amount` and targets `eth_accounts[0]`. |
+
+## Flags
+
+| Flag | Description |
+| --- | --- |
+| `-a, --amount <eth>` | ETH amount to grant (alternative to the positional `amount`). |
+| `--set` | Overwrite the wallet balance with the exact amount instead of adding to the current balance. |
+| `--all` | Fund every account returned by `eth_accounts` when `address` is omitted. |
+| `-r, --rpc <url>` | Local dev RPC URL (defaults to `vx.config.json`, then `http://127.0.0.1:8545`). |
+| `-k, --key <privateKey>` | Funder private key used only when the node falls back to a standard ETH transfer. Prefer `PRIVATE_KEY` over `--key` (passing `--key` prints a warning). |
+| `--json` | Output JSON (`FundWalletResult`, `{ "results": [...] }` with `--all`, or `{ "error" }`). |
+| `-h, --help` | Show help for `vx3 faucet`. |
+
+## How funding works
+
+`vx3 faucet` uses the following strategy against the target local node:
+
+1. Attempts RPC balance-override methods in order: `hardhat_setBalance`, `anvil_setBalance`, then `evm_setAccountBalance`.
+2. If none of those RPC methods are supported, falls back to sending a standard ETH transfer (`method: "transfer"`) signed by `--key`, `PRIVATE_KEY`, or Hardhat/Anvil dev account `(0)`.
+
+A flag that requires a value fails fast when the value is missing (for example, `vx3 faucet --rpc` exits with `Missing value for --rpc`).
+
+## Local dev chain safety guard
+
+To prevent accidental calls against live networks, `vx3 faucet` refuses to run unless **both** conditions hold:
+
+- The RPC URL points to a loopback host (`127.0.0.1`, `localhost`, `::1`, or `[::1]`).
+- The node's chain ID is a local development chain ID (`31337`, `1337`, `31338`, or `13370`).
+
+Passing a remote RPC URL or a non-dev chain ID fails immediately with an error.
+
+## See also
+
+- [Commands overview](/commands)
+- [`vx3 api`](/commands/api-server) — automatic dummy balance funding (`--auto-fund`) when wallets connect.
+- [Faucet & dummy balance API](/api/faucet) — programmatic `fundWallet()`, `setDummyBalance()`, and `requestDummyBalance()`.
+- [`vx3 rpc`](/commands/rpc) — configure the default RPC endpoint.

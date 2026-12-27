@@ -12,9 +12,9 @@ sidebar:
 
 # Agent Skills (`vx-skill`)
 
-VX3 (`vx3`) の公式 [Agent Skills](https://skills.sh) です。[@nk4dev](https://github.com/nk4dev) が提供するモジュール型 Web3 開発ツールキットおよび SDK の機能を、AI コーディングエージェントに直接組み込むことができます。
+VX3 (`vx3@0.1.5`) の公式 [Agent Skills](https://skills.sh) です。[@nk4dev](https://github.com/nk4dev) が提供するモジュール型 Web3 開発ツールキットおよび SDK の機能を、AI コーディングエージェントに直接組み込むことができます。
 
-このスキルを導入すると、Claude Code、Cursor、Antigravity、GitHub Copilot、Codex などの AI エージェントが VX3 プラットフォームの仕様、コマンド、API を理解し、dApp の雛形作成、VXC による Solidity コントラクトのコンパイル、暗号資産送金、NFT ミント、React コンポーネントの組み込みなどを自律的に実行できるようになります（SaaS 依存や API キーは不要です）。
+このスキルを導入すると、Claude Code、Cursor、Antigravity、GitHub Copilot、Codex などの AI エージェントが VX3 プラットフォームの仕様、コマンド、API を理解し、dApp の雛形作成、VXC による Solidity コントラクトのコンパイル、暗号資産送金、SDK / API / フロントエンド経由の NFT ミント、React / Vue コンポーネントの組み込みなどを自律的に実行できるようになります（SaaS 依存や API キーは不要です）。
 
 ---
 
@@ -22,15 +22,15 @@ VX3 (`vx3`) の公式 [Agent Skills](https://skills.sh) です。[@nk4dev](https
 
 | スキル名 | パス | 説明 |
 | :--- | :--- | :--- |
-| `vx3` | `skills/vx3/SKILL.md` | CLI コマンド、SDK API、VXC コンパイラ、NFT ミント、決済、React コンポーネントを網羅するメインスキル |
+| `vx3` | `skills/vx3/SKILL.md` | CLI コマンド、SDK API、VXC コンパイラ、NFT ミント、決済、React / Vue コンポーネントを網羅するメインスキル |
 | `vx` | `skills/vx/SKILL.md` | `vx3` を参照するショートエイリアス |
 
 ### モジュール別リファレンス
 - [CLI リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/cli.md) — 全 `vx3` コマンドおよびフラグの詳細仕様
 - [SDK リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/sdk.md) — TypeScript API、パラメータ仕様、エラーハンドリング
-- [React リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/react.md) — `<Payment />` コンポーネントおよび Web3 フック（`useWallet`, `usePayment`）
-- [VXC コンパイラガイド](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/vxc.md) — 自社製 Solidity コンパイルエンジンとアーティファクト仕様
-- [設定ファイルリファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/config.md) — `vx.config.json` のスキーマおよびマルチネットワークルーティング
+- [React & Vue リファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/react.md) — `<Payment />`, `<SendPayment />`, `<NFTMinter />`、Direct RPC モード（`mode="rpc"`）、Web3 フック / Composables（`useWallet`, `usePayment`, `useNFTMinter`）
+- [VXC コンパイラガイド](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/vxc.md) — 外部 `@vx3/solc-compiler` 連携、`vx.config.*` コンパイラ設定、アーティファクト仕様
+- [設定ファイルリファレンス](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/config.md) — `vx.config.js` / `vx.config.json` のスキーマおよびマルチネットワーク・コンパイラ設定
 
 ---
 
@@ -74,13 +74,13 @@ ln -s /path/to/vx-skill/skills/vx3 .claude/skills/vx3
 
 スキルが導入されると、AI エージェントは以下の操作を理解し、実装コードやコマンドを提案・自律実行します。
 
-- dApp の雛形生成（`vx3 init`、`vx3 create`、`vx3 setup hardhat`、`vx3 setup react`）
-- スマートコントラクトのコンパイル（`vx3 compile contracts/Token.sol --optimize --runs 1000`）
+- dApp の雛形生成（`vx3 init [--sdk-version <version>]`、`vx3 create -t react|vue`（`vx.config.js` 同梱）、`vx3 setup hardhat`、`vx3 setup react`）
+- スマートコントラクトのコンパイル（`vx3 compile [contracts/Token.sol] --optimize --runs 1000 --types`、`vx.config.js` の `compiler.entry` 連携）
 - 暗号資産の決済・送金（`vx3 pay <to> <amount>`、`vx.payment.sendPayment({...})`）
-- NFT のデプロイ・ミント（`vx3 nft mint <contract>`、`vx.mintNFT({...})`）
+- NFT ミント（SDK の `vx.mintNFT({...})`、API、フロントエンドの `<NFTMinter />` / `useNFTMinter()`。CLI NFT ミントは廃止済み）
 - ガス代の見積もりとブロック確認（`vx3 gas`、`vx.getGasFees()`、`vx.getBlockNumber()`）
 - ローカル開発インフラの起動（`vx3 api`、`vx3 dash`）
-- フロントエンドへの組み込み（`vx3/react` の `<Payment />` や `useWallet()`）
+- フロントエンドへの組み込み（`vx3/react` / `vx3/vue` の `<Payment />`、`<SendPayment />`、`<NFTMinter />`、`useWallet()` および Direct RPC モード（`mode="rpc"`））
 
 ---
 

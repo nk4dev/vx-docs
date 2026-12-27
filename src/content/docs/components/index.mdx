@@ -44,10 +44,10 @@ Choose your framework below to view import guides, props, and copy-pasteable sou
 
 | Component | Description | Frameworks |
 | --- | --- | --- |
-| **Connect Wallet** (`ConnectWallet`) | Handles wallet detection, connection requests, account changes, network switching, and address copying. | [React](/components/react#1-connect-wallet-button-connectwallet) · [Vue 3](/components/vue#1-connect-wallet-button-connectwallet) |
-| **Instant Payment** (`SendPayment`) | Recipient address, amount input in ETH/USD, balance checking, gas estimation, and transaction submission. | [React](/components/react#2-instant-payment-card-sendpayment) · [Vue 3](/components/vue#2-instant-payment-card-sendpayment) |
-| **Gas Tracker** (`GasTracker`) | Polls current base and priority fees from RPC, indicates network congestion level (low/medium/high). | [React](/components/react#3-real-time-gas-tracker-widget-gastracker) · [Vue 3](/components/vue#3-real-time-gas-tracker-widget-gastracker) |
-| **NFT Minter** (`NFTMinter`) | Token ID, recipient, price, mint quantity stepper, total calculation, and mint transaction execution. | [React](/components/react#4-nft-minting-widget-nftminter) · [Vue 3](/components/vue#4-nft-minting-widget-nftminter) |
+| **Connect Wallet** (`ConnectWallet`) | Handles wallet detection, connection requests, account/chain change tracking, disconnect, and address copying. | [React](/components/react#1-connect-wallet-button-connectwallet) · [Vue 3](/components/vue#1-connect-wallet-button-connectwallet) |
+| **Instant Payment** (`SendPayment`) | Recipient address, ETH amount input, browser wallet or `/api/pay` backend mode switching, and transaction submission. | [React](/components/react#2-instant-payment-card-sendpayment) · [Vue 3](/components/vue#2-instant-payment-card-sendpayment) |
+| **Gas Tracker** (`GasTracker`) | Polls current base and priority fees from `window.ethereum` or RPC and indicates network congestion level (`low`/`medium`/`high`). | [React](/components/react#3-real-time-gas-tracker-widget-gastracker) · [Vue 3](/components/vue#3-real-time-gas-tracker-widget-gastracker) |
+| **NFT Minter** (`NFTMinter`) | Contract target, ETH unit price, quantity stepper (up to `maxPerWallet`), total ETH calculation, and wallet mint submission. | [React](/components/react#4-nft-minting-widget-nftminter) · [Vue 3](/components/vue#4-nft-minting-widget-nftminter) |
 
 ---
 
@@ -55,17 +55,17 @@ Choose your framework below to view import guides, props, and copy-pasteable sou
 
 ### 1. Import from SDK (Recommended for Fast Prototyping)
 
-Both `@vx3/react` (via `vx3/react`) and `@vx3/vue` (via `vx3/vue`) are bundled into the core package.
+Both `vx3/react` and `vx3/vue` subpath exports are bundled into `vx3` as browser-safe dual ESM/CJS modules with zero Node.js built-ins and zero cross-framework imports.
 
 ```tsx
 // React
-import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/react';
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet, useGasTracker } from 'vx3/react';
 ```
 
 ```vue
 <!-- Vue 3 -->
 <script setup lang="ts">
-import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/vue';
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet, useGasTracker } from 'vx3/vue';
 </script>
 ```
 

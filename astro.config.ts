@@ -65,14 +65,12 @@ export default defineConfig({
             path === "/commands" ||
             path.startsWith("/components") ||
             path === "/skills" ||
-            path === "/legal" ||
             path === "/ja/getting-started" ||
             path === "/ja/intro" ||
             path === "/ja/api" ||
             path === "/ja/commands" ||
             path.startsWith("/ja/components") ||
-            path === "/ja/skills" ||
-            path === "/ja/legal"
+            path === "/ja/skills"
           ) {
             priority = 0.8;
             changefreq = "weekly";

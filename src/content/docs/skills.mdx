@@ -12,9 +12,9 @@ sidebar:
 
 # Agent Skills (`vx-skill`)
 
-Official [Agent Skills](https://skills.sh) for **VX3** (`vx3`) — the modular Web3 developer toolkit and SDK suite by [@nk4dev](https://github.com/nk4dev).
+Official [Agent Skills](https://skills.sh) for **VX3** (`vx3@0.1.5`) — the modular Web3 developer toolkit and SDK suite by [@nk4dev](https://github.com/nk4dev).
 
-This skill equips AI agents (Claude Code, Cursor, Antigravity, GitHub Copilot, Codex, etc.) with deep, actionable knowledge of the VX3 platform to scaffold dApps, compile Solidity smart contracts via VXC, execute crypto payments, mint NFTs, and integrate React components without SaaS dependencies or API keys.
+This skill equips AI agents (Claude Code, Cursor, Antigravity, GitHub Copilot, Codex, etc.) with deep, actionable knowledge of the VX3 platform to scaffold dApps, compile Solidity smart contracts via VXC, execute crypto payments, mint NFTs via SDK/API/Frontend, and integrate React/Vue components without SaaS dependencies or API keys.
 
 ---
 
@@ -22,15 +22,15 @@ This skill equips AI agents (Claude Code, Cursor, Antigravity, GitHub Copilot, C
 
 | Skill Name | Path | Description |
 | :--- | :--- | :--- |
-| **`vx3`** | `skills/vx3/SKILL.md` | Primary skill covering CLI commands, SDK APIs, VXC compiler, NFT minting, payments, and React components. |
+| **`vx3`** | `skills/vx3/SKILL.md` | Primary skill covering CLI commands, SDK APIs, VXC compiler, NFT minting, payments, and React/Vue components. |
 | **`vx`** | `skills/vx/SKILL.md` | Short alias referencing `vx3`. |
 
 ### In-Depth Modular References
 - **[CLI Reference](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/cli.md)** — Comprehensive guide to all `vx3` commands and flags.
 - **[SDK Reference](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/sdk.md)** — TypeScript APIs, parameter specifications, and error handling.
-- **[React Reference](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/react.md)** — `<Payment />` component and Web3 hooks (`useWallet`, `usePayment`).
-- **[VXC Compiler Guide](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/vxc.md)** — Custom Solidity compilation engine and artifact formats.
-- **[Config Reference](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/config.md)** — Schema and multi-network routing for `vx.config.json`.
+- **[React & Vue Reference](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/react.md)** — `<Payment />`, `<SendPayment />`, `<NFTMinter />`, Direct RPC mode (`mode="rpc"`), and Web3 hooks/composables (`useWallet`, `usePayment`, `useNFTMinter`).
+- **[VXC Compiler Guide](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/vxc.md)** — External `@vx3/solc-compiler` integration, `vx.config.*` compiler settings, and artifact formats.
+- **[Config Reference](https://github.com/nk4dev/vx-skill/blob/master/skills/vx3/references/config.md)** — Schema and multi-network/compiler routing for `vx.config.js` / `vx.config.json`.
 
 ---
 
@@ -70,13 +70,13 @@ The skill is automatically discovered when referenced or linked into `skills/`.
 ## What the Skill Enables
 
 Once installed, your AI agent knows how to:
-- **Scaffold dApps**: `vx3 init`, `vx3 create`, `vx3 setup hardhat`, `vx3 setup react`.
-- **Compile Smart Contracts**: `vx3 compile contracts/Token.sol --optimize --runs 1000`.
+- **Scaffold dApps**: `vx3 init [--sdk-version <version>]`, `vx3 create -t react|vue` (with starter `vx.config.js`), `vx3 setup hardhat`, `vx3 setup react`.
+- **Compile Smart Contracts**: `vx3 compile [contracts/Token.sol] --optimize --runs 1000 --types` (falls back to `compiler.entry` in `vx.config.js`).
 - **Send Crypto Payments**: `vx3 pay <to> <amount>` and `vx.payment.sendPayment({...})`.
-- **Mint & Deploy NFTs**: `vx3 nft mint <contract>` and `vx.mintNFT({...})`.
+- **Mint NFTs (SDK / API / Frontend)**: `vx.mintNFT({...})`, `<NFTMinter />`, and `useNFTMinter()` (CLI NFT minting is discontinued).
 - **Estimate Gas & Inspect Blocks**: `vx3 gas`, `vx.getGasFees()`, `vx.getBlockNumber()`.
 - **Run Local Dev Infrastructure**: `vx3 api` (local RPC proxy) and `vx3 dash` (real-time Web3 dashboard).
-- **Integrate Frontends**: Use `<Payment />` and `useWallet()` from `vx3/react`.
+- **Integrate Frontends**: Use `<Payment />`, `<SendPayment />`, `<NFTMinter />`, and `useWallet()` from `vx3/react` (or `vx3/vue`), including Direct RPC mode (`mode="rpc"`).
 
 ---
 

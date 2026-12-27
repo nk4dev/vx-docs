@@ -1,0 +1,60 @@
+---
+title: faucet
+description: ローカル開発チェーン上のウォレットにテスト用のダミー ETH を付与します。
+---
+
+# `vx3 faucet`
+
+ローカル開発チェーン上のアドレスにテスト用ダミー ETH を付与します（デフォルトは `100` ETH）。
+
+```bash
+vx3 faucet                                      # eth_accounts[0] に 100 ETH 付与
+vx3 faucet 0xRecipientAddress                   # 指定アドレスに 100 ETH 追加
+vx3 faucet 0xRecipientAddress 50                # 50 ETH 追加
+vx3 faucet 0xRecipientAddress 250 --set         # 残高をちょうど 250 ETH に設定
+vx3 faucet --all 100 --rpc http://127.0.0.1:8545
+```
+
+## 引数
+
+| 引数 | デフォルト | 説明 |
+| --- | --- | --- |
+| `address` | `eth_accounts[0]` | 付与対象のウォレットアドレス。省略時はローカル RPC の `eth_accounts` から先頭アカウントを自動取得します（`--all` 指定時は全アカウント）。 |
+| `amount` | `100` | 付与する ETH 額（10 進数文字列）。数値のみを 1 つ指定した場合（例: `vx3 faucet 50`）は `amount` として扱われ、`eth_accounts[0]` に付与されます。 |
+
+## フラグ
+
+| フラグ | 説明 |
+| --- | --- |
+| `-a, --amount <eth>` | 付与する ETH 額を指定します（位置引数 `amount` の代わりにも使えます）。 |
+| `--set` | 現在の残高に加算する代わりに、指定した額へ直接上書き設定します。 |
+| `--all` | `address` を省略したとき、`eth_accounts` が返す全アカウントに付与します。 |
+| `-r, --rpc <url>` | ローカル開発 RPC の URL（省略時は `vx.config.json`、続いて `http://127.0.0.1:8545`）。 |
+| `-k, --key <privateKey>` | ノードが `*_setBalance` 非対応で通常送金へフォールバックする場合に使う送金元秘密鍵。`--key` は警告が出るため環境変数 `PRIVATE_KEY` を推奨します。 |
+| `--json` | テキストではなく JSON（`FundWalletResult`、`--all` 時は `{ "results": [...] }`、エラー時は `{ "error" }`）を出力します。 |
+| `-h, --help` | `vx3 faucet` のヘルプを表示します。 |
+
+## 残高付与の仕組み
+
+`vx3 faucet` は対象ノードに対して次の順で処理を行います。
+
+1. `hardhat_setBalance` → `anvil_setBalance` → `evm_setAccountBalance` の順に RPC の残高設定メソッドを試行します。
+2. いずれも非対応の場合は、`--key`、`PRIVATE_KEY`、または Hardhat/Anvil 開発用アカウント `(0)` で署名した通常の ETH 送金（`method: "transfer"`）にフォールバックします。
+
+値が必要なフラグで値が省略された場合は即座に失敗します（例: `vx3 faucet --rpc` は `Missing value for --rpc` で終了します）。
+
+## ローカル開発チェーン限定の安全ガード
+
+本番ネットワークや公開テストネットへの誤操作を防ぐため、`vx3 faucet` は次の**両方**を満たす場合にのみ実行されます。
+
+- RPC URL がループバックホスト（`127.0.0.1`、`localhost`、`::1`、`[::1]`）を指していること
+- ノードのチェーン ID がローカル開発用チェーン ID（`31337`、`1337`、`31338`、`13370`）であること
+
+リモート RPC URL や対象外のチェーン ID を指定すると、残高変更や送金を行わずにエラーで終了します。
+
+## 関連項目
+
+- [コマンド一覧](/ja/commands)
+- [`vx3 api`](/ja/commands/api-server) — ウォレット接続時に自動でダミー残高を付与する `--auto-fund` モード。
+- [フォーセットとダミー残高 API](/ja/api/faucet) — プログラムから呼べる `fundWallet()`、`setDummyBalance()`、`requestDummyBalance()`。
+- [`vx3 rpc`](/ja/commands/rpc) — デフォルトの RPC エンドポイントを設定します。

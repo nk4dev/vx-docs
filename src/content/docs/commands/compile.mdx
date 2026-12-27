@@ -5,31 +5,37 @@ description: Compile Solidity with the VXC custom compiler.
 
 # `vx3 compile`
 
-Compile Solidity using the VXC custom compiler: `vx3 compile <entry.sol> [options]`.
+Compile Solidity using the VXC custom compiler (powered by `@vx3/solc-compiler`, installed automatically as a dependency of `vx3` in place of the previously bundled `packages/vxc`): `vx3 compile <entry.sol> [options]`.
 
 ```bash
 vx3 compile contracts/Token.sol \
   --out build \
   --optimize --runs 1000 \
   --evm cancun \
+  --via-ir \
+  -I contracts/lib \
   --remap @openzeppelin/=node_modules/@openzeppelin/
 ```
 
 | Option | Default | Description |
 | --- | --- | --- |
 | `-o, --out <dir>` | `artifacts/vxc` | Output directory. |
-| `--optimize` | off | Enable the optimizer. |
-| `--runs <n>` | `200` | Optimizer runs. |
+| `--optimize` | off | Enable the optimizer (boolean flag). |
+| `--runs <n>` | `200` | Optimizer runs (non-negative integer). |
 | `--evm <version>` | compiler default | Target EVM version (e.g. `cancun`). |
 | `--base <dir>` | current directory | Base path for import resolution. |
+| `--via-ir` | off | Compile via the Yul IR pipeline. |
 | `--metadata` | off | Emit Solidity metadata. |
+| `-I, --include <dir>` | — | Add an import search path (repeatable). |
 | `--remap k=v` | — | Add an import remapping (`--remap k=v` or `--remap=k=v`, repeatable). |
+
+Unknown options, missing option values, invalid `--runs` values, and malformed `--remap` values fail immediately with exit code `1`.
 
 Artifacts (`<Contract>.json` + `vxc.manifest.json`) are written to `--out` and are deploy-ready. Warnings are printed to stderr; the command exits with code `1` if any compile error is reported. If there are compilation errors, no artifacts are written.
 
 ## Artifact Format
 
-Each compiled contract is emitted as `<ContractName>.json`:
+Each compiled contract is emitted as `<ContractName>.json`. When multiple source files define contracts with the same name, artifacts are disambiguated as `<safeSource>_<ContractName>.json` to avoid collisions:
 
 ```json
 {
@@ -40,7 +46,7 @@ Each compiled contract is emitted as `<ContractName>.json`:
   "deployedBytecode": "0x6080...",
   "compiler": {
     "name": "vxc",
-    "backend": "0.8.38",
+    "backend": "0.8.30+commit...",
     "pragma": "^0.8.20"
   },
   "metadata": "{...}"
@@ -52,15 +58,21 @@ A `vxc.manifest.json` is also emitted listing all resolved source virtual paths 
 ```json
 {
   "compiler": "vxc",
-  "generatedAt": "2026-11-05T...",
+  "generatedAt": "2026-11-20T...",
   "sources": ["contracts/Token.sol"],
-  "contracts": [{ "name": "Token", "source": "contracts/Token.sol" }]
+  "contracts": [
+    {
+      "name": "Token",
+      "source": "contracts/Token.sol",
+      "artifact": "Token.json"
+    }
+  ]
 }
 ```
 
 ## Programmatic API
 
-The compiler is also available programmatically via `@vx3/solc-compiler` or `@vx3/vxc`:
+The compiler is available programmatically via `@vx3/solc-compiler`, which ships dual CJS/ESM exports (`.`, `./compiler`, `./lexer`, `./resolver`, `./cli`) as well as standalone `vxc` and `solc-compiler` CLI binaries:
 
 ```ts
 import { VXCompiler } from '@vx3/solc-compiler';
@@ -71,7 +83,11 @@ const { artifacts, errors, sources } = compiler.compile({
   outDir: 'build',
   optimizer: { enabled: true, runs: 1000 },
   evmVersion: 'cancun',
+  viaIR: true,
+  includePaths: ['contracts/lib'],
   remappings: { '@openzeppelin/': 'node_modules/@openzeppelin/' },
+  metadata: true,
+  emitArtifacts: true,
 });
 ```
 

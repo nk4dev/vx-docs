@@ -1,0 +1,133 @@
+---
+title: Faucet & dummy balance
+description: Funding test wallets programmatically with fundWallet(), setDummyBalance(), and requestDummyBalance().
+---
+
+# Faucet & dummy balance
+
+Use `fundWallet()` and `setDummyBalance()` to grant dummy test ETH on a local development node from scripts or backend code, and `requestDummyBalance()` (or `<ConnectWallet autoFund />`) to trigger funding from browser applications through [`vx3 api`](/commands/api-server).
+
+## Server / Node usage (`fundWallet` & `setDummyBalance`)
+
+```ts
+import vx, {
+  fundWallet,
+  setDummyBalance,
+  DEFAULT_FAUCET_AMOUNT_ETH,
+} from 'vx3';
+
+// Add the default 100 ETH on http://127.0.0.1:8545
+const added = await fundWallet({
+  address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+});
+
+// Overwrite the exact balance to 250 ETH
+const overwritten = await setDummyBalance(
+  '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+  '250',
+  'http://127.0.0.1:8545'
+);
+
+// Also available via the default `vx` export
+await vx.fundWallet({
+  address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+  amountEth: DEFAULT_FAUCET_AMOUNT_ETH,
+});
+```
+
+### `FundWalletOptions`
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `address` | `string` | *(required)* | Target EVM address to fund. |
+| `amountEth` | `string` | `"100"` | Amount in ETH as a decimal string (`> 0` in `"add"` mode, `>= 0` in `"set"` mode). |
+| `rpcUrl` | `string` | `"http://127.0.0.1:8545"` | Local loopback JSON-RPC URL. |
+| `mode` | `"add" \| "set"` | `"add"` | `"add"` increments the current balance; `"set"` sets the exact balance. |
+| `funderPrivateKey` | `string` | Hardhat account `(0)` | Private key used only when falling back to a standard transfer. |
+
+### `FundWalletResult`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `address` | `string` | Checksummed target wallet address. |
+| `amountEth` | `string` | Formatted ETH amount requested/transferred. |
+| `previousBalanceEth` | `string` | Balance before funding. |
+| `balanceEth` | `string` | Balance immediately after funding. |
+| `method` | `"hardhat_setBalance" \| "anvil_setBalance" \| "evm_setAccountBalance" \| "transfer"` | Funding mechanism used. |
+| `chainId` | `number` | Local dev chain ID (`31337`, `1337`, `31338`, or `13370`). |
+| `txHash` | `string \| undefined` | Transaction hash when `"transfer"` fallback was used. |
+
+### Helper functions (`vx3` / `vx3.faucet`)
+
+| Helper | Description |
+| --- | --- |
+| `getConnectedRpcAccounts(rpcUrl?)` | Queries `eth_accounts` on a local loopback RPC URL. |
+| `isLocalDevRpcUrl(rpcUrl)` | Returns `true` when `rpcUrl` uses `http(s)` / `ws(s)` on `localhost`, `127.0.0.1`, or `::1`. |
+| `assertLocalDevChain(rpcUrl, chainId)` | Throws unless `rpcUrl` is loopback and `chainId` is `31337`, `1337`, `31338`, or `13370`. |
+
+## Browser & auto-fund usage (`requestDummyBalance`)
+
+Browser apps should not embed private keys or call `hardhat_setBalance` directly on arbitrary RPCs. Instead, run [`vx3 api --auto-fund`](/commands/api-server) and let `ConnectWallet` / `useWallet` (or `requestDummyBalance()`) call `POST /api/faucet`.
+
+### Start the helper API server
+
+```bash
+vx3 api --port 8546 --auto-fund 100 --rpc http://127.0.0.1:8545 --allow-origin http://localhost:5173
+```
+
+### Automatic funding on wallet connect
+
+In React (`vx3/react`) or Vue (`vx3/vue`), pass `autoFund` to `<ConnectWallet />` or `useWallet()`:
+
+```tsx
+import { ConnectWallet } from 'vx3/react';
+
+<ConnectWallet
+  autoFund={{ enabled: true, amountEth: '100', rpcUrl: 'http://127.0.0.1:8545' }}
+  onFunded={(result) => {
+    if (result.funded) {
+      console.log(`Granted ${result.amountEth} ETH (balance: ${result.balanceEth} ETH)`);
+    }
+  }}
+/>;
+```
+
+### Direct browser helper call
+
+`requestDummyBalance` is exported from `vx3/react`, `vx3/vue`, and `vx3` with zero Node.js built-ins:
+
+```ts
+import { requestDummyBalance } from 'vx3/react';
+
+const res = await requestDummyBalance({
+  address: '0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199',
+  amountEth: '100',
+  endpoint: '/api/faucet',
+  auto: false,
+});
+```
+
+#### `AutoFundOptions`
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | `boolean` | `true` | Enables or disables auto-funding on connect. |
+| `amountEth` | `string` | Server `--auto-fund` value (`"100"`) | Requested ETH amount. |
+| `endpoint` | `string` | `"/api/faucet"` | Helper API endpoint to `POST`. |
+| `rpcUrl` | `string` | Server `--rpc` / `vx.config.json` | Optional local dev RPC URL forwarded to `/api/faucet`. |
+| `minBalanceEth` | `string` | `undefined` | Skip funding when the wallet already holds at least this amount of ETH. |
+| `mode` | `"add" \| "set"` | `"add"` | `"add"` increments the balance; `"set"` sets an exact balance. |
+
+#### `RequestAutoFundResult`
+
+Returns `{ funded, alreadyFunded?, skipped?, reason?, address?, amountEth?, previousBalanceEth?, balanceEth?, method?, chainId?, txHash? }`.
+
+> **Safety restriction:** Both `fundWallet()` and `POST /api/faucet` only operate against loopback RPC URLs (`127.0.0.1`, `localhost`, `::1`) and local dev chain IDs (`31337`, `1337`, `31338`, `13370`).
+
+## See also
+
+- [API overview](/api)
+- [`vx3 faucet`](/commands/faucet) — CLI command for dummy balance funding.
+- [`vx3 api`](/commands/api-server) — `--auto-fund`, `POST /api/faucet`, and `GET /api/faucet/status`.
+- [React components & hooks](/api/react-components) — `useWallet({ autoFund })` details.
+- [React Components](/components/react) · [Vue 3 Components](/components/vue) — `<ConnectWallet autoFund />` usage.

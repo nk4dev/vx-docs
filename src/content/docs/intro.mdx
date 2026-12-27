@@ -35,35 +35,28 @@ In traditional Web3 development, building a simple dApp requires orchestrating m
 ## Core Capabilities
 
 ### 1. In-House Solidity Compiler (VXC)
-`vx3` bundles **VXC**, a custom built-in Solidity compiler with zero external system dependencies. It features automated import path remapping, Cancun EVM targeting, bytecode optimization, and instant artifact generation for contract ABIs and TypeScript type definitions.
+`vx3` ships **VXC** via `@vx3/solc-compiler`, a custom Solidity compiler frontend backed by `solc`. It supports automated import path and `-I` include-dir resolution, `--remap` rules, `--via-ir`, Cancun EVM targeting, bytecode optimization, and deploy-ready JSON artifacts (`<ContractName>.json` + `vxc.manifest.json`).
 
 ### 2. Real-Time Developer Cockpit
-The integrated cockpit provides instant visual telemetry during local development:
-- **Block & Network Monitoring**: Live tracking of block height, timestamps, and RPC health.
-- **Gas Fee Inspector**: Real-time tracking of base fee, priority fee, and EIP-1559 gas price fluctuations.
-- **SSE Activity Feed**: Streaming log of local transactions, contract compilations, and proxy events.
+The integrated cockpit (`vx3 dash` on `http://127.0.0.1:4000`) provides instant visual telemetry during local development:
+- **Block & Network Monitoring**: Live tracking of block height, configured RPC endpoints, and status (`/api/status`, `/api/block`, `/api/rpc`).
+- **Gas Fee Inspector**: Real-time tracking of base fee, priority fee, and EIP-1559 gas price fluctuations (`/api/gas`).
+- **SSE Activity Feed**: Streaming block and gas updates pushed over `/events`.
 
 ### 3. Multi-Chain EVM Support (ethers.js v6)
-First-class support for Ethereum mainnet and testnets (Sepolia, Holesky) alongside Layer 2 networks including Arbitrum, Optimism, Polygon, and Base. Switch chains and manage custom RPC endpoints with automated health checks and failovers.
+First-class support for Ethereum mainnet and testnets (Sepolia, Holesky) alongside Layer 2 networks including Arbitrum, Optimism, Polygon, and Base. Dual CJS, native Node.js ESM, and browser-safe ESM bundles work seamlessly across backends and frontend bundlers.
 
 ### 4. Local Helper API Proxy
-A lightweight local API server that mediates between your frontend and the blockchain:
-- Proxy endpoints for `/api/block`, `/api/pay`, and `/api/status`
+A lightweight local API server (`vx3 api` on `http://127.0.0.1:8545`) that mediates between your frontend and the blockchain:
+- Endpoints for `/api`, `/api/block`, `/api/accounts`, `/api/pay`, `/events`, and `/debug` (use `vx3 dash` for `/api/status` and `/api/gas`)
 - Secure transaction signing on the server side without exposing private keys in the browser
-- Server-Sent Events (SSE) for push notifications on transaction confirmations
+- Server-Sent Events (SSE) for realtime block updates
 
 ### 5. Drop-in Frontend Components & Hooks
-Accelerate frontend development with pre-built UI components and hooks available under `vx3/react` and `vx3/vue`:
-- `<ConnectWallet />`, `<SendPayment />`, `<GasTracker />`, `<NFTMinter />`, and `<Payment />`
-- `useWallet` for multi-provider wallet connection state
-- `useGasTracker` for real-time EIP-1559 gas fee telemetry
-- `usePayment` for monitoring transaction lifecycles and confirmations
-
-### 6. Built-in Regulatory & Compliance Overviews
-Direct access to practical legal summaries covering crypto asset classifications, AML/KYC obligations, and token issuance rules across:
-- **Japan**: Payment Services Act (PSA) and Financial Instruments and Exchange Act (FIEA)
-- **European Union**: Markets in Crypto-Assets (MiCA) regulation and Transfer of Funds Rule
-- **United States**: SEC token classification framework and CFTC jurisdictional guidance
+Accelerate frontend development with browser-safe pre-built UI components and hooks available under `vx3/react` and `vx3/vue`:
+- `<ConnectWallet />`, `<SendPayment />`, `<GasTracker />`, `<NFTMinter />`, and `<Payment />` (React)
+- `useWallet` and `useGasTracker` across both React and Vue 3
+- `usePayment`, `usePaymentStatus`, and `usePaymentDialog` for React payment flows
 
 ---
 
@@ -71,11 +64,10 @@ Direct access to practical legal summaries covering crypto asset classifications
 
 | Layer | vx3 Component | Key Features |
 | :--- | :--- | :--- |
-| **Smart Contracts** | VXC Compiler | In-house compiler, Cancun targeting, opcode optimization |
-| **Local Runtime** | Dev Cockpit & API Proxy | Real-time browser dashboard, SSE logs, secure RPC proxy |
-| **Client / SDK** | TypeScript SDK & React | Typed contract interaction, `<Payment />` modal, wallet hooks |
-| **Infrastructure** | Multi-RPC & IPFS | Endpoint failover, latency telemetry, content resolution |
-| **Compliance** | Legal Reference Engine | Regional token regulatory summaries (JP / EU / US) |
+| **Smart Contracts** | VXC Compiler (`@vx3/solc-compiler`) | Custom lexer/resolver, `--via-ir`, Cancun targeting, deploy-ready JSON artifacts |
+| **Local Runtime** | Dev Cockpit (`vx3 dash`) & API Proxy (`vx3 api`) | Real-time browser dashboard (`:4000`), SSE logs, secure RPC proxy (`:8545`) |
+| **Client / SDK** | TypeScript SDK, `vx3/react` & `vx3/vue` | Dual ESM/CJS & browser-safe bundles, UI components, wallet & gas hooks |
+| **Infrastructure** | Multi-RPC & IPFS | `vx.config.json` endpoint resolution, gas telemetry, IPFS CID fetching |
 
 ---
 
@@ -89,4 +81,3 @@ To install `vx3` and run your first project, head over to the step-by-step setup
 - [Why vx3?](/why-vx3) — In-depth architectural comparison against traditional fragmented stacks.
 - [Command Reference](/commands) — Complete reference for all CLI commands and options.
 - [API Reference](/api) — Programmatic SDK reference for TypeScript, Node.js, and React.
-- [Crypto Regulations Guide](/legal) — Practical regulatory overview for Web3 builders.

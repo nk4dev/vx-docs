@@ -21,7 +21,7 @@ Install `vx3` alongside `react` and `react-dom`:
 bun add vx3 react react-dom
 ```
 
-Import any component or hook directly into your React application:
+Import components directly into your React application (hooks such as `useWallet` and `useGasTracker` are also available from `vx3/react`):
 
 ```tsx
 import {
@@ -29,17 +29,22 @@ import {
   SendPayment,
   GasTracker,
   NFTMinter,
-  useWallet,
-  useGasTracker,
 } from 'vx3/react';
 
 export default function App() {
   return (
     <div className="flex flex-col gap-6 p-6">
       <ConnectWallet onConnect={(addr) => console.log('Connected:', addr)} />
-      <GasTracker refreshInterval={15000} />
-      <SendPayment defaultAmount="0.05" />
-      <NFTMinter pricePerUnitEth={0.08} />
+      <GasTracker pollIntervalMs={15000} />
+      <SendPayment
+        to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+        amount="0.05"
+        mode="wallet"
+      />
+      <NFTMinter
+        contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
+        priceEth="0.08"
+      />
     </div>
   );
 }
@@ -49,7 +54,7 @@ export default function App() {
 
 ## 1. Connect Wallet Button (`ConnectWallet`)
 
-A full-featured wallet connection button that handles account detection, network switching, address truncation, and clipboard copying.
+A full-featured wallet connection button that handles account detection, chain tracking, address truncation, and clipboard copying.
 
 ### SDK Import Usage
 
@@ -57,8 +62,10 @@ A full-featured wallet connection button that handles account detection, network
 import { ConnectWallet } from 'vx3/react';
 
 <ConnectWallet
+  autoFund={{ enabled: true, amountEth: '100' }}
   onConnect={(address, chainId) => console.log(`Connected ${address} on ${chainId}`)}
   onDisconnect={() => console.log('Disconnected')}
+  onFunded={(result) => console.log('Auto-funded:', result)}
 />
 ```
 
@@ -66,8 +73,10 @@ import { ConnectWallet } from 'vx3/react';
 | --- | --- | --- | --- |
 | `className` | `string` | `undefined` | Optional container CSS class. |
 | `style` | `CSSProperties` | `undefined` | Optional inline styles. |
-| `onConnect` | `(address: string, chainId: string) => void` | `undefined` | Callback fired when connected. |
+| `autoFund` | `boolean \| AutoFundOptions` | `undefined` | When enabled alongside [`vx3 api --auto-fund`](/commands/api-server), requests dummy test ETH via `/api/faucet` on connect and shows `Funding...` / `+100.0 ETH`. |
+| `onConnect` | `(address: string, chainId: string \| null) => void` | `undefined` | Callback fired when connected. |
 | `onDisconnect` | `() => void` | `undefined` | Callback fired on wallet disconnect. |
+| `onFunded` | `(result: RequestAutoFundResult) => void` | `undefined` | Callback fired after an auto-fund `/api/faucet` request completes. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 
@@ -186,7 +195,7 @@ export function ConnectWallet() {
 
 ## 2. Instant Payment Card (`SendPayment`)
 
-A modern payment card component with preset buttons, address input, and transaction status feedback utilizing `vx3`'s payment utilities or direct `window.ethereum` RPC.
+A payment card component (an alias of `<Payment />`) with recipient display, editable ETH amount input, browser wallet or `/api/pay` mode selector, and transaction status feedback.
 
 ### SDK Import Usage
 
@@ -194,8 +203,9 @@ A modern payment card component with preset buttons, address input, and transact
 import { SendPayment } from 'vx3/react';
 
 <SendPayment
-  defaultRecipient="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
-  defaultAmount="0.05"
+  to="0x742d35Cc6634C0532925a3b844Bc454e4438f44e"
+  amount="0.05"
+  mode="wallet"
   onSuccess={(result) => console.log('Payment successful, tx:', result.txHash)}
   onError={(err) => console.error('Payment failed:', err)}
 />
@@ -203,8 +213,12 @@ import { SendPayment } from 'vx3/react';
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `defaultRecipient` | `string` | `"0x742d35..."` | Initial recipient address. |
-| `defaultAmount` | `string` | `"0.01"` | Initial ETH amount. |
+| `to` | `string` | *(required)* | Recipient address. |
+| `amount` | `string` | *(required)* | Initial ETH amount as a decimal string. |
+| `currency` | `string` | `"ETH"` | Currency label sent to the API. |
+| `mode` | `"api" \| "wallet"` | `"api"` | Payment path (`"wallet"` uses `window.ethereum`, `"api"` POSTs to `apiEndpoint`). |
+| `apiEndpoint` | `string` | `"/api/pay"` | Backend endpoint used when `mode` is `"api"`. |
+| `rpcUrl` | `string` | `undefined` | Optional RPC URL forwarded to the API. |
 | `className` | `string` | `undefined` | Optional container CSS class. |
 | `onSuccess` | `(result: PaymentResult) => void` | `undefined` | Callback on payment confirmation. |
 | `onError` | `(err: Error) => void` | `undefined` | Callback on error. |
@@ -213,22 +227,25 @@ import { SendPayment } from 'vx3/react';
 
 ```tsx
 import React, { useState } from "react";
-import { vx } from "vx3";
+import { usePayment } from "vx3/react";
 
 interface Props {
-  defaultRecipient?: string;
-  defaultAmount?: string;
+  to?: string;
+  amount?: string;
+  mode?: "wallet" | "api";
 }
 
 export function SendPayment({
-  defaultRecipient = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
-  defaultAmount = "0.01",
+  to: initialTo = "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
+  amount: initialAmount = "0.01",
+  mode = "wallet",
 }: Props) {
-  const [to, setTo] = useState(defaultRecipient);
-  const [amount, setAmount] = useState(defaultAmount);
+  const [to, setTo] = useState(initialTo);
+  const [amount, setAmount] = useState(initialAmount);
   const [status, setStatus] = useState<"idle" | "pending" | "success" | "error">("idle");
   const [txHash, setTxHash] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { pay } = usePayment();
 
   const presets = ["0.005", "0.01", "0.05", "0.1"];
 
@@ -241,11 +258,12 @@ export function SendPayment({
     setTxHash(null);
 
     try {
-      const receipt = await vx.payment.sendPayment({
+      const result = await pay({
         to,
-        amountEth: amount,
+        amount,
+        mode,
       });
-      setTxHash(receipt.transactionHash || receipt.hash || "Submitted");
+      setTxHash(result.txHash);
       setStatus("success");
     } catch (err: any) {
       setErrorMsg(err.message || "Payment transaction failed.");
@@ -342,7 +360,7 @@ export function SendPayment({
 
 ## 3. Real-Time Gas Tracker Widget (`GasTracker`)
 
-A live telemetry card that displays current EIP-1559 base fee, priority fee, and network congestion status with auto-refresh every 12 seconds.
+A live telemetry card that displays current EIP-1559 base fee, priority fee, block number, and network congestion status with auto-refresh every 8 seconds.
 
 ### SDK Import Usage
 
@@ -350,26 +368,35 @@ A live telemetry card that displays current EIP-1559 base fee, priority fee, and
 import { GasTracker, useGasTracker } from 'vx3/react';
 
 // Ready-to-use widget
-<GasTracker refreshInterval={10000} />
+<GasTracker pollIntervalMs={10000} />
 
 // Or custom UI using hook
 function CustomGas() {
-  const { gas, loading, refresh } = useGasTracker(10000);
-  return <div>Base fee: {gas.baseFee} Gwei ({gas.congestion})</div>;
+  const { data, loading, error, refresh } = useGasTracker({ pollIntervalMs: 10000 });
+  if (loading && !data) return <div>Loading...</div>;
+  if (error) return <div>Error: {error}</div>;
+  return (
+    <div>
+      Base fee: {data?.baseFeeGwei} Gwei ({data?.congestion})
+      <button onClick={refresh}>Refresh</button>
+    </div>
+  );
 }
 ```
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `refreshInterval` | `number` | `12000` | Refresh frequency in milliseconds. |
+| `rpcUrl` | `string` | `window.ethereum` → `http://localhost:8545` | Optional HTTP JSON-RPC endpoint URL (browser-safe; never reads `vx.config.json`). |
+| `pollIntervalMs` | `number` | `8000` | Refresh frequency in milliseconds. |
 | `className` | `string` | `undefined` | Container CSS class. |
 | `style` | `CSSProperties` | `undefined` | Inline styling. |
+| `onUpdate` | `(data: GasFeeData) => void` | `undefined` | Callback fired when fee data updates. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 
 ```tsx
 import React, { useState, useEffect } from "react";
-import { vx } from "vx3";
+import vx from "vx3";
 
 interface GasData {
   baseFee: string;
@@ -378,19 +405,21 @@ interface GasData {
   lastUpdated: string;
 }
 
-export function GasTracker() {
+export function GasTracker({ rpcUrl = "http://localhost:8545" }: { rpcUrl?: string }) {
   const [gas, setGas] = useState<GasData | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchFees = async () => {
     try {
-      const data = await vx.getGasFees();
-      const baseNum = parseFloat(data.baseFee || "12.0");
+      const data = await vx.getGasFees(rpcUrl);
+      const baseFee = data.baseFeePerGasGwei ?? data.gasPriceGwei ?? "0";
+      const priorityFee = data.maxPriorityFeePerGasGwei ?? "0";
+      const baseNum = parseFloat(baseFee);
       const congestion = baseNum < 15 ? "Low" : baseNum < 35 ? "Normal" : "High";
 
       setGas({
-        baseFee: data.baseFee || "12.4",
-        priorityFee: data.priorityFee || "1.5",
+        baseFee,
+        priorityFee,
         congestion,
         lastUpdated: new Date().toLocaleTimeString(),
       });
@@ -408,9 +437,9 @@ export function GasTracker() {
 
   useEffect(() => {
     fetchFees();
-    const timer = setInterval(fetchFees, 12000);
+    const timer = setInterval(fetchFees, 8000);
     return () => clearInterval(timer);
-  }, []);
+  }, [rpcUrl]);
 
   const getBadgeColor = (congestion?: string) => {
     switch (congestion) {
@@ -467,7 +496,7 @@ export function GasTracker() {
 
 ## 4. NFT Minting Widget (`NFTMinter`)
 
-An interactive minting card with quantity increments, live total price computation, and minting transaction submission.
+An interactive minting card with a quantity stepper, live total price computation, and browser wallet minting transaction submission (`mint()` via `window.ethereum`).
 
 ### SDK Import Usage
 
@@ -475,53 +504,79 @@ An interactive minting card with quantity increments, live total price computati
 import { NFTMinter } from 'vx3/react';
 
 <NFTMinter
-  title="Genesis Pass"
-  pricePerUnitEth={0.05}
   contractAddress="0x250e76987d838a75310c34bf422ea9f1ac4cc906"
-  onSuccess={(txHash) => console.log('Minted! Tx:', txHash)}
-  onError={(err) => console.error('Mint failed:', err)}
+  priceEth="0.05"
+  rpcUrl="http://127.0.0.1:8545"
+  chainId={31337}
+  maxPerWallet={5}
+  onMintSuccess={({ txHash, quantity }) => console.log(`Minted ${quantity}! Tx:`, txHash)}
+  onMintError={(err) => console.error('Mint failed:', err)}
 />
 ```
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | `"vx3 Pass"` | Header title. |
-| `pricePerUnitEth` | `number` | `0.05` | Unit price in ETH. |
-| `contractAddress` | `string` | `"0x250e76..."` | NFT contract address. |
-| `onSuccess` | `(txHash: string) => void` | `undefined` | Callback on successful mint. |
-| `onError` | `(err: Error) => void` | `undefined` | Callback on error. |
+| `contractAddress` | `string` | *(required)* | NFT contract address. |
+| `priceEth` | `string` | *(required)* | Unit mint price in ETH (decimal string). |
+| `rpcUrl` | `string` | `undefined` | Target JSON-RPC URL. When set, `NFTMinter` resolves the target chain ID and automatically switches/adds the network in MetaMask (`4902` → `wallet_addEthereumChain`) before minting. |
+| `chainId` | `number \| string` | `undefined` | Optional target chain ID (e.g. `31337` or `"0x7a69"`). Used with or without `rpcUrl` to ensure the wallet is on the right chain before `eth_sendTransaction`. |
+| `maxPerWallet` | `number` | `5` | Maximum quantity selectable in the stepper. |
+| `className` | `string` | `undefined` | Optional container CSS class. |
+| `style` | `CSSProperties` | `undefined` | Optional inline styles. |
+| `onMintSuccess` | `(result: { txHash: string; quantity: number }) => void` | `undefined` | Callback on successful mint transaction submission. |
+| `onMintError` | `(error: Error) => void` | `undefined` | Callback on error. |
 
 ### Standalone Copy-Paste (Tailwind CSS)
 
 ```tsx
 import React, { useState } from "react";
-import { vx } from "vx3";
 
 interface Props {
-  pricePerUnitEth?: number;
+  priceEth?: string;
   contractAddress?: string;
+  maxPerWallet?: number;
+}
+
+function ethToWeiHex(amount: string): string {
+  const [whole = "0", frac = ""] = amount.trim().split(".");
+  const wei = BigInt((whole || "0") + frac.padEnd(18, "0").slice(0, 18));
+  return `0x${wei.toString(16)}`;
 }
 
 export function NFTMinter({
-  pricePerUnitEth = 0.05,
+  priceEth = "0.05",
   contractAddress = "0x250e76987d838a75310c34bf422ea9f1ac4cc906",
+  maxPerWallet = 5,
 }: Props) {
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState<"idle" | "minting" | "success" | "error">("idle");
   const [txHash, setTxHash] = useState<string | null>(null);
 
-  const totalPrice = (quantity * pricePerUnitEth).toFixed(3);
+  const totalPrice = (quantity * (parseFloat(priceEth) || 0)).toFixed(4);
 
   const mint = async () => {
     setStatus("minting");
     setTxHash(null);
 
     try {
-      const result = await vx.mintNFT({
-        to: contractAddress,
-        amountEth: totalPrice,
-      });
-      setTxHash(result.txHash || result.hash || "0xMintConfirmed");
+      const eth = typeof window !== "undefined" ? (window as any).ethereum : null;
+      if (!eth) throw new Error("No Ethereum wallet found");
+
+      const accounts = (await eth.request({ method: "eth_requestAccounts" })) as string[];
+      if (!accounts?.length) throw new Error("No accounts available");
+
+      const hash = (await eth.request({
+        method: "eth_sendTransaction",
+        params: [
+          {
+            from: accounts[0],
+            to: contractAddress,
+            value: ethToWeiHex(totalPrice),
+            data: "0x1249c58b", // mint() selector
+          },
+        ],
+      })) as string;
+      setTxHash(hash);
       setStatus("success");
     } catch (err) {
       console.error(err);
@@ -538,7 +593,7 @@ export function NFTMinter({
 
       <div className="flex items-center justify-between text-sm">
         <span className="text-slate-400">Price per unit:</span>
-        <span className="font-mono font-semibold text-cyan-400">{pricePerUnitEth} ETH</span>
+        <span className="font-mono font-semibold text-cyan-400">{priceEth} ETH</span>
       </div>
 
       <div className="mt-4 flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
@@ -554,7 +609,7 @@ export function NFTMinter({
           <span className="font-mono font-bold w-4 text-center">{quantity}</span>
           <button
             type="button"
-            onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+            onClick={() => setQuantity((q) => Math.min(maxPerWallet, q + 1))}
             className="w-7 h-7 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold"
           >
             +

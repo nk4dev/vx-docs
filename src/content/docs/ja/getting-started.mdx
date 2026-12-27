@@ -86,7 +86,7 @@ vx3 --version
 
 出力例
 ```text
-vx3 v0.1.0 (EVM Cancun ready)
+0.1.3
 ```
 
 ---
@@ -97,10 +97,10 @@ vx3 v0.1.0 (EVM Cancun ready)
 
 ### ステップ 1: プロジェクトの雛形生成 (`vx3 create`)
 
-Vite + React + TypeScript + Hardhat 構成の本番水準プロジェクトを対話形式で生成します。
+デフォルトのスターターテンプレートから新しい `vx3` ワークスペースを作成します。
 
 ```bash
-vx3 create my-dapp --template react
+vx3 create my-dapp
 ```
 
 作成されたディレクトリに移動します。
@@ -110,19 +110,22 @@ cd my-dapp
 ```
 
 自動生成される構成は以下のとおりです。
-- `src/`: ウォレット接続や `vx3/react` フックがあらかじめ組み込まれたフロントエンド
-- `contracts/`: サンプルのスマートコントラクト (`Vault.sol`、`Token.sol`)
-- `hardhat.config.ts`: `vx3` の規約に合わせた Hardhat 設定
+- `package.json`: `vx3` プロジェクト向けのマニフェスト
+- `vx.config.json`: デフォルトの RPC および IPFS エンドポイント設定
+- `contracts/Sample.sol` / `sample.sol`: サンプルの Solidity コントラクト
+- `sample.js`: スタータースクリプト
+
+後から Hardhat や React / Vue フロントエンドを追加したい場合は、`vx3 setup hardhat`、`vx3 setup react`、または `vx3 generate template/<react|vue> [dir]` を実行します。
 
 ### ステップ 2: RPC エンドポイントの設定 (`vx3 rpc init`)
 
-Ethereum メインネット、Sepolia、Arbitrum、Polygon などの接続先を初期設定します。
+ローカルノード（`http://localhost:8545`）、HTTPS RPC のひな形（`https://rpc.example.com:443`）、IPFS ゲートウェイ（`https://ipfs.io`）を含む初期 `vx.config.json` を生成します。
 
 ```bash
 vx3 rpc init
 ```
 
-設定済みのエンドポイント一覧を確認するには、次のコマンドを実行します。
+設定されている最初の RPC URL を確認するには、次のコマンドを実行します。
 
 ```bash
 vx3 rpc list
@@ -130,16 +133,16 @@ vx3 rpc list
 
 ### ステップ 3: VXC でスマートコントラクトをコンパイル (`vx3 compile`)
 
-`vx3` には、外部 solc 設定なしで動作する高速 Solidity コンパイラ VXC が内蔵されています。
+`vx3` は `@vx3/solc-compiler` をベースにした独自 Solidity コンパイラ **VXC** を使用しており、Hardhat や Foundry の個別設定なしで直接コンパイルできます。
 
 ```bash
-vx3 compile contracts/Vault.sol --optimize 200
+vx3 compile contracts/Sample.sol --optimize --runs 200
 ```
 
 VXC は以下の処理を自動で行います。
-- コントラクトのインポートパスとリマッピングの解決
-- EVM Cancun 命令セットへの最適化
-- `artifacts/` 配下への ABI、バイトコード、TypeScript 型定義ファイルの生成
+- コントラクトのインポートパス、`-I` 検索パス、`--remap` リマッピングの解決
+- `--evm cancun` などの EVM バージョン指定や `--via-ir` パイプラインへの対応
+- `artifacts/vxc/` 配下へのデプロイ可能な JSON アーティファクト（`<ContractName>.json` および `vxc.manifest.json`）の生成
 
 ### ステップ 4: リアルタイムガス代の確認 (`vx3 gas`)
 
@@ -151,10 +154,12 @@ vx3 gas
 
 出力例
 ```text
-Network: Sepolia (Chain ID: 11155111)
-Base Fee:     14.2 gwei
-Priority Fee:  1.5 gwei
-EIP-1559:     Supported
+⛽ Gas fees
+RPC: http://localhost:8545
+baseFeePerGas     : 1.0 gwei
+maxPriorityFee    : 1.5 gwei
+maxFeePerGas      : 2.5 gwei
+gasPrice (legacy) : 1.875 gwei
 ```
 
 ### ステップ 5: ローカルヘルパー API サーバーの起動 (`vx3 api`)
@@ -165,7 +170,7 @@ EIP-1559:     Supported
 vx3 api --debug
 ```
 
-`http://localhost:8545/api` でリクエストの受信を開始し、デバッグログを標準出力に表示します。
+`http://127.0.0.1:8545` で待ち受けを開始し、`/api/block`、`/api/accounts`、`/api/pay`、`/events`、`/debug` を提供します（Hardhat や Anvil がすでにポート `8545` を使用している場合は `--port 8600` のように別ポートを指定してください）。
 
 ### ステップ 6: 開発コックピットの起動 (`vx3 dash`)
 
@@ -175,30 +180,34 @@ vx3 api --debug
 vx3 dash --open
 ```
 
-`http://localhost:8545/dash` が開き、以下の情報がリアルタイムで配信されます。
-- ブロックエクスプローラー（最新ブロック高、タイムスタンプ、ブロックハッシュ）
-- ガス代インスペクター（基本ガス代・優先ガス代の推移グラフ）
-- RPC ヘルスチェック（レスポンスレイテンシとフェイルオーバー状態）
-- SSE アクティビティフィード（送金トランザクションやコンパイルの通知ログ）
+`http://127.0.0.1:4000` が開き、以下の情報がリアルタイムで配信されます。
+- ブロック・ネットワーク状態（最新ブロック高と設定済み RPC 一覧）
+- ガス代インスペクター（EIP-1559 の基本ガス代・優先ガス代・従来の gasPrice）
+- RPC ヘルス状態（`/api/status`、`/api/rpc`）
+- SSE アクティビティフィード（`/events` による 4 秒ごとのブロック・ガス代更新通知）
 
 ### ステップ 7: TypeScript SDK からの送金処理
 
-CLI だけでなく、自作アプリケーションのサーバーサイドやスクリプトから直接 `vx3` を呼び出すこともできます。
+CLI だけでなく、自作アプリケーションのサーバーサイドやスクリプトから直接 `vx3` を呼び出すこともできます（ネイティブ Node.js ESM、CommonJS、ブラウザバンドルに対応）。
 
 ```typescript
-import { vx } from "vx3";
+import vx from "vx3";
+
+const rpcUrl = vx.getRpcUrl();
 
 // 1. 最新のネットワーク手数料を取得
-const gas = await vx.getGasFees();
-console.log(`現在の基本ガス代: ${gas.baseFee} gwei`);
+const gas = await vx.getGasFees(rpcUrl);
+console.log(`現在の基本ガス代: ${gas.baseFeePerGasGwei} gwei`);
 
-// 2. ガス最適化された送金トランザクションを実行
-const receipt = await vx.payment.sendPayment({
+// 2. 送金トランザクションを実行
+const { txHash, receipt } = await vx.payment.sendPayment({
+  rpcUrl,
+  privateKey: process.env.PRIVATE_KEY!,
   to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
   amountEth: "0.05",
 });
 
-console.log(`トランザクション確定: ブロック #${receipt.blockNumber}`);
+console.log(`トランザクション ${txHash} 確定: ブロック #${receipt?.blockNumber}`);
 ```
 
 ---
@@ -210,4 +219,3 @@ console.log(`トランザクション確定: ブロック #${receipt.blockNumber
 - [なぜ vx3 なのか？](/ja/why-vx3)（従来のツールチェーンと比較した vx3 の設計理念）
 - [コマンドリファレンス](/ja/commands)（全 CLI コマンドのオプション・引数の完全リファレンス）
 - [API リファレンス](/ja/api)（TypeScript SDK のメソッド仕様および同梱 React コンポーネント）
-- [暗号資産規制ガイド](/ja/legal)（Web3 開発者が知っておくべき日本・EU・米国の最新法制度）

@@ -1,11 +1,11 @@
 ---
 title: React コンポーネントとフック
-description: 同梱の <Payment /> コンポーネントと、usePayment、usePaymentStatus、usePaymentDialog、useWallet。
+description: 同梱の React UI コンポーネント（ConnectWallet、SendPayment、GasTracker、NFTMinter、Payment）とフック（useWallet、useGasTracker、usePayment、usePaymentStatus、usePaymentDialog）。
 ---
 
 # React コンポーネントとフック
 
-`vx3` には、そのまま使える Web3 コンポーネント（`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`）と、支払い・ガス監視・ウォレット接続のためのフックが同梱されています。React 専用のエントリ `vx3/react`（または `vx3`）から import できます。
+`vx3` には、そのまま使える Web3 コンポーネント（`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`）と、ウォレット接続・ガス監視・支払いのためのフックが同梱されています。ブラウザ対応の React 専用エントリ `vx3/react`（Node.js 依存や Vue import を含まないデュアル ESM/CJS バンドル）または `vx3` から import できます。
 
 ```tsx
 import {
@@ -17,12 +17,18 @@ import {
   useWallet,
   useGasTracker,
   usePayment,
+  usePaymentStatus,
+  usePaymentDialog,
+  requestDummyBalance,
+  sendETHRequestQuery,
 } from 'vx3/react';
 ```
 
+> `SendPayment` は `Payment` のエイリアスであり、同じ props（`PaymentProps`）を受け取ります。
+
 `react` と `react-dom`（18 以上）は任意の peer dependency なので、アプリ側でインストールしてください。SDK のそれ以外の部分は React なしで読み込めます。React が必要になるのは、これらのエクスポートを実際に使ったときだけです。
 
-[`vx3 setup react`](/ja/commands/setup) や [`vx3 generate`](/ja/commands/generate) で生成されるデモアプリには、同じコンポーネントとフックの独立したコピーが含まれているため、自由に編集できます。
+[`vx3 setup react`](/ja/commands/setup) や [`vx3 generate`](/ja/commands/generate) で生成されるデモアプリには、支払いコンポーネントとフックの独立したコピーが含まれているため、自由に編集できます。
 
 ```tsx
 import { Payment } from 'vx3';
@@ -78,47 +84,115 @@ await pay({ to: '0xRecipientAddress', amount: '0.01', mode: 'wallet' });
 | `usePaymentStatus()` | 現在の状態（`status`: `idle \| pending \| success \| error`、および `txHash` / `receipt` / `error`）と、`setPending`、`setSuccess`、`setError`、`reset`。 |
 | `usePaymentDialog()` | 支払いモーダルを組み込むための `{ isOpen, open, close, toggle }`。 |
 
-## `useWallet`
+## `useGasTracker`
 
-EIP-1193 プロバイダー（`window.ethereum`）を通じてブラウザウォレットに接続し、アカウント・チェーン・残高を同期します。
+ディスク上の `vx.config.json` を読み込まずに、ブラウザ環境や Node 環境で EIP-1559 のガス代を定期的にポーリングします。
 
 ```tsx
-import { useWallet } from 'vx3';
+import { useGasTracker } from 'vx3/react';
 
-function Wallet() {
-  const wallet = useWallet();
+function GasBanner() {
+  const { data, loading, error, refresh } = useGasTracker({ pollIntervalMs: 8000 });
 
-  if (wallet.status === 'unavailable') return <p>ウォレットが見つかりません。</p>;
-  if (wallet.status !== 'connected') {
-    return <button onClick={wallet.connect}>ウォレットを接続</button>;
-  }
+  if (loading && !data) return <p>ガス代を取得中...</p>;
+  if (error) return <p>エラー: {error}</p>;
+
   return (
-    <p>
-      {wallet.address}（チェーン {wallet.chainId}）
-      <button onClick={wallet.disconnect}>切断</button>
-    </p>
+    <div>
+      Base: {data?.baseFeeGwei} Gwei · Priority: {data?.priorityFeeGwei} Gwei ({data?.congestion})
+      <button onClick={refresh}>更新</button>
+    </div>
   );
 }
 ```
 
+`rpcUrl` を省略した場合、`useGasTracker` は `window.ethereum` が利用可能であれば `eth_getBlockByNumber` を呼び出し、そうでなければ `http://localhost:8545` にフォールバックします。
+
 | オプション | デフォルト | 説明 |
 | --- | --- | --- |
-| `autoConnect` | `true` | マウント時に、すでに許可済みのアカウントを復元します（ウォレットのプロンプトは出ません）。 |
-| `provider` | `window.ethereum` | 特定の EIP-1193 プロバイダーを使用します。 |
+| `rpcUrl` | `window.ethereum` → `http://localhost:8545` | 任意の HTTP JSON-RPC エンドポイント URL。 |
+| `pollIntervalMs` | `8000` | ポーリング間隔（ミリ秒）。 |
 
 | 戻り値 | 型 | 説明 |
 | --- | --- | --- |
-| `status` | `'unavailable' \| 'disconnected' \| 'connecting' \| 'connected'` | プロバイダーが存在しない場合は `unavailable`。 |
-| `address` | `string \| null` | アクティブなアカウント（小文字）。 |
-| `chainId` | `number \| null` | 10 進数のチェーン ID。 |
-| `balanceWei` | `bigint \| null` | アクティブなアカウントの残高（wei）。 |
-| `error` | `Error \| null` | 直近のエラー（ユーザーがリクエストを拒否した場合など）。 |
-| `connect()` | `Promise<string \| null>` | ウォレットに接続を要求します。アドレスで解決され、失敗時は `null`。 |
-| `disconnect()` | `Promise<void>` | ローカルの状態をクリアし、ウォレットが対応していれば権限も取り消します。 |
-| `switchChain(chainId)` | `Promise<void>` | ウォレットにチェーンの切り替えを要求します。ウォレットのエラーはそのまま再スローされます。コード `4902` は、そのチェーンがまだウォレットに追加されていないことを意味します。 |
-| `refreshBalance()` | `Promise<void>` | 残高を再取得します。 |
+| `data` | `GasFeeData \| null` | `{ baseFeeGwei, priorityFeeGwei, totalGwei, congestion ('low' \| 'medium' \| 'high'), blockNumber }`。 |
+| `loading` | `boolean` | 初回取得中は `true`。 |
+| `error` | `string \| null` | 直近の取得エラーメッセージ、または `null`。 |
+| `refresh()` | `() => Promise<void>` | 即座にガス代を再取得します。 |
 
-このフックは、ウォレットの `accountsChanged`、`chainChanged`、`disconnect` イベントに追従します。残高はアカウントやチェーンが変わると再取得されます。トランザクションを送信した後に新しい残高を反映するには、`refreshBalance()` を呼び出してください。
+## `useWallet`
+
+EIP-1193 プロバイダー（`window.ethereum`）を通じてブラウザウォレットに接続し、アカウントとチェーンの変更、クリップボードへのアドレスコピー、およびローカル開発チェーン接続時の [`vx3 api --auto-fund`](/ja/commands/api-server) 経由によるダミーテスト残高の自動付与を管理します。
+
+```tsx
+import { useWallet } from 'vx3/react';
+
+function Wallet() {
+  const {
+    address,
+    chainId,
+    isConnecting,
+    isFunding,
+    fundedResult,
+    copied,
+    error,
+    connect,
+    disconnect,
+    copyAddress,
+  } = useWallet({
+    autoFund: { enabled: true, amountEth: '100' },
+    onFunded: (res) => console.log('フォーセット結果:', res),
+  });
+
+  if (!address) {
+    return (
+      <div>
+        <button onClick={connect} disabled={isConnecting}>
+          {isConnecting ? '接続中...' : 'ウォレットを接続'}
+        </button>
+        {error && <p>{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <span>{address}（チェーン {chainId}）</span>
+      {isFunding && <span>付与中...</span>}
+      {fundedResult?.funded && <span>+{fundedResult.amountEth} ETH</span>}
+      <button onClick={copyAddress}>{copied ? 'コピー済み' : 'コピー'}</button>
+      <button onClick={disconnect}>切断</button>
+    </div>
+  );
+}
+```
+
+### オプション（`UseWalletHookOptions`）
+
+| オプション | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `autoFund` | `boolean \| AutoFundOptions` | `false` | 接続時・アカウント復元時・`accountsChanged` 時に `/api/faucet` へ `{ address, auto: true, ... }` を自動送信します。詳細は[フォーセットとダミー残高](/ja/api/faucet)を参照してください。 |
+| `onFunded` | `(result: RequestAutoFundResult) => void` | `undefined` | 自動付与または `requestFaucet()` が完了したときに呼び出されます。 |
+
+| 戻り値 | 型 | 説明 |
+| --- | --- | --- |
+| `address` | `string \| null` | アクティブなアカウントアドレス。未接続時は `null`。 |
+| `chainId` | `string \| null` | 16 進数文字列のチェーン ID（例: `"0x1"`）。 |
+| `isConnecting` | `boolean` | `eth_requestAccounts` の実行中は `true`。 |
+| `isFunding` | `boolean` | `/api/faucet` リクエストの実行中は `true`。 |
+| `fundedResult` | `RequestAutoFundResult \| null` | 直近の `/api/faucet` 実行結果、または `null`。 |
+| `fundError` | `string \| null` | 直近のフォーセットエラーメッセージ、または `null`（自動付与失敗時でも `connect()` 自体は reject しません）。 |
+| `copied` | `boolean` | `copyAddress()` 呼び出し後 2 秒間 `true`。 |
+| `error` | `string \| null` | 直近の接続・確認エラーメッセージ、または `null`。 |
+| `connect()` | `() => Promise<{ address: string \| null; chainId: string }>` | `eth_requestAccounts` でウォレット接続を要求します。ウォレット未検出や拒否時は reject されます。 |
+| `disconnect()` | `() => void` | ローカルのウォレット状態および付与状態をリセットします。 |
+| `switchChain(targetChainId, rpcUrl?, chainName?)` | `(targetChainId: number \| string, rpcUrl?: string, chainName?: string) => Promise<string \| null>` | `wallet_switchEthereumChain` でネットワークを切り替え、`rpcUrl` 指定時に MetaMask が `4902`（未登録チェーン）を返した場合は `wallet_addEthereumChain` で自動追加します。 |
+| `copyAddress()` | `() => void` | `address` を `navigator.clipboard` にコピーします。 |
+| `requestFaucet(targetAddress?, overrides?)` | `(targetAddress?: string, overrides?: Partial<AutoFundOptions>) => Promise<RequestAutoFundResult>` | `auto: false` で `POST /api/faucet` を手動実行します。 |
+
+このフックは `window.ethereum` の `accountsChanged` と `chainChanged` イベントに追従し、マウント時にすでに許可済みのアカウント（`eth_accounts`）を復元します。
+
+> **テンプレート・プレビュー版に関する補足:** `vx3 setup react` や `vx3 generate template/react` で生成されるスタンドアロン版（および `features-preview` ブランチ）の `useWallet` は、`UseWalletOptions`（`{ autoConnect?, provider? }`）を受け取り、`{ status, address, chainId: number | null, balanceWei, error, connect, disconnect, switchChain, refreshBalance }` を返します。
 
 ## 関連項目
 

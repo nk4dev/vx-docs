@@ -32,23 +32,24 @@ sidebar:
 `vx3` CLI の全コマンドには、SDK 内に対応する TypeScript 関数が用意されています。
 - プロジェクト雛形生成: `vx3 create`
 - ローカルヘルパープロキシ起動: `vx3 api`
-- 現在のガス代確認: `vx3 gas` / `vx.getGasFees()`
-- 送金実行: `vx3 pay` / `vx.payment.sendPayment()`
-- NFT ミント: `vx3 nft mint` / `vx.mintNFT()`
+- 現在のガス代確認: `vx3 gas` / `vx.getGasFees(rpcUrl)`
+- 送金実行: `vx3 pay` / `vx.payment.sendPayment(...)`
+- NFT ミント: `vx3 nft mint` / `vx.mintNFT(...)`
 
-### 2. VXC（独自 Solidity コンパイラ）
-重厚なコンパイラ依存関係に煩わされることなく、独自のレクサー、インポートリゾルバー、アーティファクトパイプラインを備えた VXC を標準搭載しています。`vx3 compile <contract.sol>` で即座にコンパイルできます。
+### 2. VXC（`@vx3/solc-compiler` ベースの Solidity コンパイラ）
+煩雑なプロジェクト設定なしに、独自レクサー、インポートリゾルバー（`--remap`、`-I/--include`）、`--via-ir`、アーティファクトパイプラインを備えた VXC（`@vx3/solc-compiler`）を標準搭載しています。`vx3 compile <contract.sol>` で即座にコンパイルできます。
 
 ### 3. リアルタイム開発ダッシュボード (`vx3 dash`)
 `vx3 dash` を実行すると、ポート `4000` でリアルタイムの視覚的ダッシュボードが起動します。
-- 現在のブロック番号と RPC 接続状態
-- リアルタイムのガス代変動（baseFee、priorityFee）
-- ローカル取引の Server-Sent Events (SSE) アクティビティログ
+- 現在のブロック番号と RPC 接続状態（`/api/status`、`/api/rpc`）
+- リアルタイムのガス代変動（`/api/gas`）
+- `/events` による Server-Sent Events (SSE) 更新ストリーム
 
-### 4. そのまま使える React コンポーネントとフック
-`vx3/react` から `<Payment />` コンポーネントや `usePayment`、`useWallet` などのフックを直接インポートできます。煩雑なウォレット接続や送金モーダルをボイラープレートなしで構築できます。
+### 4. そのまま使える React / Vue 3 コンポーネントとフック
+ブラウザ対応の `vx3/react` および `vx3/vue` から、`ConnectWallet`、`SendPayment`、`GasTracker`、`NFTMinter`（および React 版 `Payment`）や、`useWallet`、`useGasTracker`、`usePayment` などのフック／Composable を直接インポートできます。Node.js ポリフィルなしでフロントエンドに組み込めます。
 
-### 5. ローカルヘルパー API サーバー (`vx3 api`)\n`/api/pay`、`/api/block`、`/api/status` を提供する軽量サーバーです。秘密鍵をフロントエンドに露出することなく、安全にトランザクションに署名・中継できます。
+### 5. ローカルヘルパー API サーバー (`vx3 api`)
+ポート `8545` で `/api/pay`、`/api/block`、`/api/accounts`、`/events` を提供する軽量サーバーです。秘密鍵をフロントエンドに露出することなく、安全にトランザクションに署名・中継できます。
 
 ---
 
@@ -56,10 +57,11 @@ sidebar:
 
 | 機能 | 従来の Web3 スタック | vx3 |
 | :--- | :--- | :--- |
-| **Solidity コンパイル** | Hardhat / Foundry / solc 設定が必要 | 内蔵の `vx3 compile` (VXC) |
-| **ローカルプロキシ・イベント** | Express や Next.js サーバーを自作 | `vx3 api` (SSE ログ標準対応) |
-| **開発ダッシュボード** | 外部エクスプローラーまたは個別 UI | 即座に起動する `vx3 dash` |\n| **ガス代モニタリング** | ethers や外部 API 呼び出しの自作 | `vx3 gas` および SDK `getGasFees()` |
-| **支払い UI** | Web3Modal や wagmi の複雑な配線 | 同梱の `<Payment />` とフック |
+| **Solidity コンパイル** | Hardhat / Foundry / solc 設定が必要 | 内蔵の `vx3 compile` (`@vx3/solc-compiler`) |
+| **ローカルプロキシ・イベント** | Express や Next.js サーバーを自作 | `vx3 api`（`/api/pay` および SSE `/events` 対応） |
+| **開発ダッシュボード** | 外部エクスプローラーまたは個別 UI | 即座に起動する `vx3 dash`（`:4000`） |
+| **ガス代モニタリング** | ethers や外部 API 呼び出しの自作 | `vx3 gas` および SDK `getGasFees(rpcUrl)` |
+| **フロントエンド UI** | Web3Modal や wagmi の複雑な配線 | 同梱の `vx3/react`・`vx3/vue` コンポーネントとフック |
 | **IPFS 取得** | 専用クライアント・ゲートウェイ設定 | `vx3 ipfs fetch <cid>` |
 
 ---
@@ -70,4 +72,3 @@ sidebar:
 - [はじめに (Introduction)](/ja/intro) — vx3 の全体像とアーキテクチャの概要。
 - [コマンドリファレンス](/ja/commands) — 利用可能な CLI コマンドの全一覧。
 - [API リファレンス](/ja/api) — TypeScript および React から `vx3` を使う方法。
-- [暗号資産規制ガイド](/ja/legal) — 日本、EU、アメリカの法規制フレームワークの解説。

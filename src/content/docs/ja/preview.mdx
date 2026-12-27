@@ -116,8 +116,13 @@ Promise は、[`mintNFT()`](/ja/api/nft-minting) の結果に `contractAddress`�
 それぞれの部品も個別にエクスポートされています。
 
 - `deployNFT({ rpcUrl, privateKey, name?, symbol? })` は同梱のコレクションをデプロイし、`{ contractAddress, txHash, name, symbol }` で解決されます。
-- `buildTokenURI({ name?, description?, image? })` は `data:` URI を返します。
+- `buildTokenURI({ name?, description?, image? })` は `data:` URI を返します（Node の `Buffer` がない環境では `TextEncoder` + `btoa` を用いる UTF-8 ブラウザ互換実装）。
 - `mintNFT()` は `privateKey` の代わりに `signer` を受け取れるようになり、結果に `to` と `tokenId`（ERC-721 の `Transfer` イベントから取得）が加わります。
+
+### `features-preview` のデュアル ESM / ブラウザ対応
+
+- **ネイティブ Node.js ESM**: `default` インポートに加え、`import { quickMint, deployNFT, buildTokenURI, cloud } from 'vx3'` がそのまま動作します。
+- **ブラウザ向けバンドル (`index.browser.mjs`)**: Node 組み込みモジュールを含まず、`mintNFT`、`deployNFT`、`buildTokenURI`、`payment`、`sendPayment`、データ取得ヘルパー、React コンポーネント/フックをエクスポートします。ファイルシステムを使う Node 専用機能（`quickMint`、`cloud`、`getRpcUrl`、`instance`、`vx3/core/config`）はブラウザ向けエントリからは除外されます。
 
 ## フィードバック
 
@@ -127,3 +132,4 @@ Promise は、[`mintNFT()`](/ja/api/nft-minting) の結果に `contractAddress`�
 
 - [`vx3 nft mint`](/ja/commands/nft) — 公開済みのコマンド。
 - [プログラムから NFT をミントする](/ja/api/nft-minting) — 公開済みの `mintNFT()`。
+- [クラウド CLI](/ja/commands/cloud) ・ [クラウド API](/ja/api/cloud) — `vx3 login`、`vx3 logout`、`vx3 sync`、および `vx.cloud`。

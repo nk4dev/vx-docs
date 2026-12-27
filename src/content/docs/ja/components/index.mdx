@@ -44,10 +44,10 @@ sidebar:
 
 | コンポーネント | 説明 | 各フレームワーク |
 | --- | --- | --- |
-| **ウォレット接続ボタン** (`ConnectWallet`) | ウォレット検出、接続要求、アカウント変更監視、ネットワーク切り替え、アドレスコピー。 | [React](/ja/components/react#1-ウォレット接続ボタン-connectwallet) · [Vue 3](/ja/components/vue#1-ウォレット接続ボタン-connectwallet) |
-| **送金・決済カード** (`SendPayment`) | 送金先アドレス入力、ETH/USD 換算表示、残高チェック、ガス代見積もり、送金トランザクション送信。 | [React](/ja/components/react#2-送金決済カード-sendpayment) · [Vue 3](/ja/components/vue#2-送金決済カード-sendpayment) |
-| **リアルタイムガス代モニター** (`GasTracker`) | RPC から基本手数料・優先手数料をポーリングし、混雑度（低・中・高）を視覚的に表示。 | [React](/ja/components/react#3-リアルタイムガス代モニター-gastracker) · [Vue 3](/ja/components/vue#3-リアルタイムガス代モニター-gastracker) |
-| **NFT ミントカード** (`NFTMinter`) | トークンID、受取アドレス、ミント価格、数量増減ステッパー、合計計算、ミントトランザクション実行。 | [React](/ja/components/react#4-nft-ミントカード-nftminter) · [Vue 3](/ja/components/vue#4-nft-ミントカード-nftminter) |
+| **ウォレット接続ボタン** (`ConnectWallet`) | ウォレット検出、接続要求、アカウント・チェーン変更監視、切断、アドレスコピー。 | [React](/ja/components/react#1-ウォレット接続ボタン-connectwallet) · [Vue 3](/ja/components/vue#1-ウォレット接続ボタン-connectwallet) |
+| **送金・決済カード** (`SendPayment`) | 受取先アドレス、ETH 金額入力、ブラウザウォレット / `/api/pay` モード切り替え、送金トランザクション送信。 | [React](/ja/components/react#2-送金決済カード-sendpayment) · [Vue 3](/ja/components/vue#2-送金決済カード-sendpayment) |
+| **リアルタイムガス代モニター** (`GasTracker`) | `window.ethereum` または RPC から基本手数料・優先手数料をポーリングし、混雑度（`low`/`medium`/`high`）を表示。 | [React](/ja/components/react#3-リアルタイムガス代モニター-gastracker) · [Vue 3](/ja/components/vue#3-リアルタイムガス代モニター-gastracker) |
+| **NFT ミントカード** (`NFTMinter`) | コントラクト指定、ミント単価（ETH）、数量増減ステッパー（`maxPerWallet` 上限）、合計計算、ウォレットからのミント送信。 | [React](/ja/components/react#4-nft-ミントカード-nftminter) · [Vue 3](/ja/components/vue#4-nft-ミントカード-nftminter) |
 
 ---
 
@@ -55,17 +55,17 @@ sidebar:
 
 ### 1. SDK からインポート（迅速なプロトタイピングに最適）
 
-`vx3` パッケージに React 向けエクスポート (`vx3/react`) および Vue 3 向けエクスポート (`vx3/vue`) がバンドルされています。
+`vx3` パッケージに React 向けエクスポート（`vx3/react`）および Vue 3 向けエクスポート（`vx3/vue`）が同梱されています。どちらも Node.js 組み込みモジュールや他フレームワークへの依存を含まないブラウザ対応のデュアル ESM/CJS モジュールです。
 
 ```tsx
 // React
-import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/react';
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet, useGasTracker } from 'vx3/react';
 ```
 
 ```vue
 <!-- Vue 3 -->
 <script setup lang="ts">
-import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet } from 'vx3/vue';
+import { ConnectWallet, SendPayment, GasTracker, NFTMinter, useWallet, useGasTracker } from 'vx3/vue';
 </script>
 ```
 

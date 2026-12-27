@@ -1,11 +1,11 @@
 ---
 title: API
-description: Using vx3 programmatically — the SDK, payments, NFT minting, and React components.
+description: プログラムから vx3 を使う — SDK、決済、NFT ミント、React / Vue コンポーネント。
 ---
 
-# vx3 API Reference
+# vx3 API リファレンス
 
-Everything you need to use `vx3` from your own code. For the CLI, see the [Command Reference](/ja/commands).
+自分のコードから `vx3` を利用するために必要なリファレンスをまとめています。CLI については[コマンドリファレンス](/ja/commands)を参照してください。
 
 ## インストール
 
@@ -14,17 +14,18 @@ bun add vx3
 # または npm install vx3
 ```
 
-`react` と `react-dom` は任意の peer dependency です。React コンポーネントやフックを使う場合にだけインストールしてください。それ以外は React なしで動作します。
+`react`、`react-dom`（`>=18`）、および `vue`（`>=3.3.0`）は任意の peer dependency です。利用するフレームワークのパッケージだけをインストールしてください。それ以外の機能は React や Vue なしで動作します。
 
 ## トピック
 
 | ページ | 内容 |
 | --- | --- |
-| [SDK の基本](/ja/api/sdk-basics) | `getRpcUrl`、`getBlockNumber`、`getGasFees`、ESM と CommonJS での import、`vx.config.json` の読み込み。 |
+| [SDK の基本](/ja/api/sdk-basics) | `getRpcUrl`、`getBlockNumber`、`getBalance`、`getGasFees`、デュアル ESM / CommonJS / ブラウザビルド、`vx.config.json` の読み込み。 |
 | [支払い](/ja/api/payments) | `vx.payment.sendPayment()`。 |
+| [フォーセットとダミー残高](/ja/api/faucet) | `fundWallet()`、`setDummyBalance()`、`requestDummyBalance()`。 |
 | [NFT のミント](/ja/api/nft-minting) | `vx.mintNFT()`。 |
 | [クラウド API](/ja/api/cloud) | `vx.cloud`（`loginToCloud`、`syncProjectToCloud`、`fetchCloudProjects`）。 |
-| [React コンポーネントとフック](/ja/api/react-components) | `<Payment />`、`usePayment`、`usePaymentStatus`、`usePaymentDialog`、`useWallet`。 |
+| [React コンポーネントとフック](/ja/api/react-components) | `ConnectWallet`、`SendPayment`、`GasTracker`、`NFTMinter`、`Payment`、`useWallet`、`useGasTracker`、`usePayment`、`usePaymentStatus`、`usePaymentDialog`、`requestDummyBalance`。 |
 | [フロントエンドコンポーネント (React & Vue)](/ja/components) | SDK インポート (`vx3/react`, `vx3/vue`) およびコピペに対応した React / Vue 3 向け Web3 コンポーネント集。 |
 
 ## 関連項目

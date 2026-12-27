@@ -32,24 +32,24 @@ A typical decentralized application (dApp) workflow requires:
 Every command available in the `vx3` CLI has a direct TypeScript counterpart in the SDK:
 - Scaffold projects: `vx3 create`
 - Start local helper proxy: `vx3 api`
-- Inspect current gas prices: `vx3 gas` or `vx.getGasFees()`
-- Send payments: `vx3 pay` or `vx.payment.sendPayment()`
-- Mint NFTs: `vx3 nft mint` or `vx.mintNFT()`
+- Inspect current gas prices: `vx3 gas` or `vx.getGasFees(rpcUrl)`
+- Send payments: `vx3 pay` or `vx.payment.sendPayment(...)`
+- Mint NFTs: `vx3 nft mint` or `vx.mintNFT(...)`
 
-### 2. VXC — Custom In-House Solidity Compiler
-Instead of wrestling with heavy compiler dependencies, `vx3` bundles **VXC**, a custom Solidity compiler with its own lexer, import resolver, and artifact pipeline. Compile contracts instantly with `vx3 compile <contract.sol>`.
+### 2. VXC — Solidity Compiler Frontend (`@vx3/solc-compiler`)
+Instead of wrestling with heavy project boilerplate, `vx3` ships **VXC** via `@vx3/solc-compiler`, featuring its own lexer, import resolver (`--remap`, `-I/--include`), `--via-ir`, and artifact pipeline. Compile contracts directly with `vx3 compile <contract.sol>`.
 
 ### 3. Real-Time Developer Dashboard (`vx3 dash`)
 `vx3 dash` launches an instant, real-time developer dashboard on port `4000`. Monitor:
-- Current block numbers and RPC health
-- Real-time gas price fluctuations (base fee, priority fee)
-- Server-Sent Events (SSE) activity log for local transactions
+- Current block numbers and RPC health (`/api/status`, `/api/rpc`)
+- Real-time gas price fluctuations (`/api/gas`)
+- Server-Sent Events (SSE) updates pushed on `/events`
 
-### 4. Drop-in React Components & Hooks
-Import `<Payment />` and hooks like `usePayment` and `useWallet` directly from `vx3/react`. Build payment modals, connect wallets, and track on-chain transaction progress with zero boilerplate.
+### 4. Drop-in React & Vue 3 Components & Hooks
+Import browser-safe components (`ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, plus React's `Payment`) and hooks/composables (`useWallet`, `useGasTracker`, `usePayment`) directly from `vx3/react` and `vx3/vue`. Build payment forms, connect wallets, and monitor gas fees with zero Node.js polyfills.
 
 ### 5. Local API Server (`vx3 api`)
-A lightweight proxy server that handles `/api/pay`, `/api/block`, and `/api/status`. Keep private keys secure on the backend and avoid exposing signing keys to the browser.
+A lightweight proxy server that handles `/api/pay`, `/api/block`, `/api/accounts`, and `/events` on port `8545`. Keep private keys secure on the backend and avoid exposing signing keys to the browser.
 
 ---
 
@@ -57,11 +57,11 @@ A lightweight proxy server that handles `/api/pay`, `/api/block`, and `/api/stat
 
 | Capability | Traditional Web3 Stack | vx3 |
 | :--- | :--- | :--- |
-| **Solidity Compilation** | Hardhat / Foundry / solc setup | Built-in `vx3 compile` (VXC) |
-| **Local Proxy & Events** | Custom Express / Next.js server | `vx3 api` with SSE activity logs |
-| **Developer Dashboard** | External block explorer / custom UI | Instant visual dashboard (`vx3 dash`) |
-| **Gas Fee Monitoring** | Custom ethers calls / API subscription | `vx3 gas` & SDK `getGasFees()` |
-| **Payment UI** | Custom Web3Modal / wagmi wiring | Ready-made `<Payment />` and hooks |
+| **Solidity Compilation** | Hardhat / Foundry / manual solc wiring | Built-in `vx3 compile` (`@vx3/solc-compiler`) |
+| **Local Proxy & Events** | Custom Express / Next.js server | `vx3 api` with `/api/pay` and SSE `/events` |
+| **Developer Dashboard** | External block explorer / custom UI | Instant visual dashboard (`vx3 dash` on `:4000`) |
+| **Gas Fee Monitoring** | Custom ethers calls / API subscription | `vx3 gas` & SDK `getGasFees(rpcUrl)` |
+| **Frontend UI** | Custom Web3Modal / wagmi wiring | Ready-made `vx3/react` & `vx3/vue` components and hooks |
 | **IPFS Fetching** | Dedicated IPFS client / gateway setup | `vx3 ipfs fetch <cid>` |
 
 ---
@@ -72,4 +72,3 @@ A lightweight proxy server that handles `/api/pay`, `/api/block`, and `/api/stat
 - [Introduction](/intro) — Overview of the vx3 toolkit and core components.
 - [Command Reference](/commands) — Explore all available CLI commands.
 - [API Reference](/api) — Use `vx3` from TypeScript and React.
-- [Crypto Regulations Guide](/legal) — Learn about legal frameworks across Japan, the EU, and the US.

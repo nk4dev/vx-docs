@@ -14,17 +14,18 @@ bun add vx3
 # or: npm install vx3
 ```
 
-`react` and `react-dom` are optional peer dependencies: install them only if you use the React component or hooks. Everything else works without React.
+`react`, `react-dom` (`>=18`), and `vue` (`>=3.3.0`) are optional peer dependencies: install only the framework packages you use. Everything else works without React or Vue.
 
 ## Topics
 
 | Page | Covers |
 | --- | --- |
-| [SDK basics](/api/sdk-basics) | `getRpcUrl`, `getBlockNumber`, `getGasFees`; ESM and CommonJS imports; reading `vx.config.json`. |
+| [SDK basics](/api/sdk-basics) | `getRpcUrl`, `getBlockNumber`, `getBalance`, `getGasFees`; dual ESM, CommonJS, and browser bundles; reading `vx.config.json`. |
 | [Payments](/api/payments) | `vx.payment.sendPayment()`. |
+| [Faucet & dummy balance](/api/faucet) | `fundWallet()`, `setDummyBalance()`, `requestDummyBalance()`. |
 | [NFT minting](/api/nft-minting) | `vx.mintNFT()`. |
 | [Cloud API](/api/cloud) | `vx.cloud` (`loginToCloud`, `syncProjectToCloud`, `fetchCloudProjects`). |
-| [React components & hooks](/api/react-components) | `<Payment />`, `usePayment`, `usePaymentStatus`, `usePaymentDialog`, `useWallet`. |
+| [React components & hooks](/api/react-components) | `ConnectWallet`, `SendPayment`, `GasTracker`, `NFTMinter`, `Payment`, `useWallet`, `useGasTracker`, `usePayment`, `usePaymentStatus`, `usePaymentDialog`, `requestDummyBalance`. |
 | [Frontend Components (React & Vue)](/components) | Production-ready Web3 UI components for React and Vue 3 (importable from `vx3/react` / `vx3/vue` or copy-pasteable). |
 
 ## See also

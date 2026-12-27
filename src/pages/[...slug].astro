@@ -83,7 +83,6 @@ if (sidebarOn) {
       // 6: Frontend Components (/components or /ja/components) - right under Commands
       // 7: API
       // 8: Preview
-      // 100: Legal (at the very bottom!)
       const getItemWeight = (item: any) => {
         const href = (item.href || item.indexHref || "").toLowerCase();
         const label = (item.label || "").toLowerCase();
@@ -96,13 +95,12 @@ if (sidebarOn) {
         if (href.includes("components") || label.includes("components") || label.includes("コンポーネント") || label.includes("フロントエンド")) return 6;
         if (href.includes("/api") || label === "api" || label === "api リファレンス") return 7;
         if (href.includes("/preview") || label === "preview" || label.includes("preview") || label.includes("テスト中") || label.includes("プレビュー")) return 8;
-        if (href.includes("/legal") || label === "legal" || label.includes("暗号資産") || label.includes("規制") || label.includes("法律")) return 100;
         return 50;
       };
 
       items.sort((a, b) => getItemWeight(a) - getItemWeight(b));
 
-      // Format labels and sort inner children of Legal
+      // Format labels
       for (const item of items) {
         if (isJa) {
           if (item.href?.includes("/ja/intro")) item.label = "はじめに";
@@ -112,7 +110,6 @@ if (sidebarOn) {
           if (item.label === "commands") item.label = "コマンド";
           if (item.label === "api") item.label = "API リファレンス";
           if (item.label === "preview") item.label = "プレビュー機能";
-          if (item.label === "legal") item.label = "暗号資産規制ガイド";
 
           if (item.type === "group" && item.children) {
             for (const sub of item.children) {
@@ -129,7 +126,6 @@ if (sidebarOn) {
           if (item.label === "commands") item.label = "Commands";
           if (item.label === "api") item.label = "API Reference";
           if (item.label === "preview") item.label = "Preview Features";
-          if (item.label === "legal") item.label = "Crypto Regulations Guide";
         }
 
         if (item.type === "group" && (item.label?.includes("フロントエンド") || item.label?.toLowerCase().includes("components") || item.indexHref?.includes("components"))) {
@@ -142,20 +138,6 @@ if (sidebarOn) {
               return 10;
             };
             item.children.sort((a: any, b: any) => getCompSubWeight(a) - getCompSubWeight(b));
-          }
-        }
-
-        if (item.type === "group" && (item.label?.includes("規制") || item.label?.includes("Regulation") || item.label === "legal" || item.label?.includes("Legal"))) {
-          if (item.children) {
-            const getSubWeight = (sub: any) => {
-              const href = (sub.href || sub.indexHref || "").toLowerCase();
-              if (href.endsWith("/legal") || href.endsWith("/legal/")) return 1;
-              if (href.includes("japan")) return 2;
-              if (href.includes("eu")) return 3;
-              if (href.includes("us")) return 4;
-              return 10;
-            };
-            item.children.sort((a: any, b: any) => getSubWeight(a) - getSubWeight(b));
           }
         }
       }

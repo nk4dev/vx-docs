@@ -86,7 +86,7 @@ vx3 --version
 
 Output:
 ```text
-vx3 v0.1.0 (EVM Cancun ready)
+0.1.3
 ```
 
 ---
@@ -97,10 +97,10 @@ Here is the recommended workflow to set up, configure, compile, and run your loc
 
 ### Step 1: Scaffold a Project (`vx3 create`)
 
-Create a pre-configured Web3 application with Vite, React, TypeScript, and Hardhat:
+Create a new `vx3` workspace from the default starter template:
 
 ```bash
-vx3 create my-dapp --template react
+vx3 create my-dapp
 ```
 
 Navigate into your project folder:
@@ -109,20 +109,23 @@ Navigate into your project folder:
 cd my-dapp
 ```
 
-The template generates:
-- `src/`: React frontend with pre-configured wallet connectors and `vx3/react` hooks
-- `contracts/`: Sample smart contracts (`Vault.sol`, `Token.sol`)
-- `hardhat.config.ts`: Hardhat configuration matching `vx3` conventions
+The starter template generates:
+- `package.json`: Project manifest configured for `vx3`
+- `vx.config.json`: Default RPC and IPFS endpoint configuration
+- `contracts/Sample.sol` and `sample.sol`: Sample Solidity contracts
+- `sample.js`: Starter script
+
+To add Hardhat or a React/Vue frontend afterward, run `vx3 setup hardhat`, `vx3 setup react`, or `vx3 generate template/<react|vue> [dir]`.
 
 ### Step 2: Initialize RPC Endpoints (`vx3 rpc init`)
 
-Set up default RPC endpoints for Ethereum mainnet, Sepolia, Arbitrum, and Polygon:
+Write a starter `vx.config.json` containing a local node (`http://localhost:8545`), a template HTTPS RPC (`https://rpc.example.com:443`), and an IPFS gateway (`https://ipfs.io`):
 
 ```bash
 vx3 rpc init
 ```
 
-To list and verify configured endpoints:
+To show the first configured RPC URL:
 
 ```bash
 vx3 rpc list
@@ -130,16 +133,16 @@ vx3 rpc list
 
 ### Step 3: Compile Smart Contracts with VXC (`vx3 compile`)
 
-`vx3` includes **VXC**, a custom built-in Solidity compiler with zero external dependencies. Compile your contracts directly:
+`vx3` uses **VXC** (powered by `@vx3/solc-compiler`) to compile Solidity contracts directly without external Hardhat or Foundry configuration:
 
 ```bash
-vx3 compile contracts/Vault.sol --optimize 200
+vx3 compile contracts/Sample.sol --optimize --runs 200
 ```
 
 VXC automatically:
-- Resolves contract import paths and remappings
-- Targets the EVM Cancun instruction set
-- Emits artifacts and TypeScript contract typings into `artifacts/`
+- Resolves contract import paths, `-I` include directories, and `--remap` rules
+- Targets the configured EVM version (e.g. `--evm cancun`) and `--via-ir` when requested
+- Emits deploy-ready JSON artifacts (`<ContractName>.json` and `vxc.manifest.json`) into `artifacts/vxc/`
 
 ### Step 4: Check Real-Time Gas Fees (`vx3 gas`)
 
@@ -151,21 +154,23 @@ vx3 gas
 
 Example output:
 ```text
-Network: Sepolia (Chain ID: 11155111)
-Base Fee:     14.2 gwei
-Priority Fee:  1.5 gwei
-EIP-1559:     Supported
+⛽ Gas fees
+RPC: http://localhost:8545
+baseFeePerGas     : 1.0 gwei
+maxPriorityFee    : 1.5 gwei
+maxFeePerGas      : 2.5 gwei
+gasPrice (legacy) : 1.875 gwei
 ```
 
 ### Step 5: Start the Local Helper API Proxy (`vx3 api`)
 
-Spin up the local API proxy server to handle backend payments, block queries, and status checks without exposing private keys:
+Spin up the local API proxy server to handle backend payments, block queries, and SSE events without exposing private keys:
 
 ```bash
 vx3 api --debug
 ```
 
-This starts the API listener at `http://localhost:8545/api` with full debug request logging.
+This starts the API listener at `http://127.0.0.1:8545` (pass `--port 8600` if port `8545` is already occupied by Hardhat or Anvil) with `/api/block`, `/api/accounts`, `/api/pay`, `/events`, and `/debug`.
 
 ### Step 6: Launch the Developer Cockpit (`vx3 dash`)
 
@@ -175,30 +180,34 @@ Open the real-time visual dashboard in your browser:
 vx3 dash --open
 ```
 
-This connects to `http://localhost:8545/dash` and streams:
-- **Block Explorer**: Live block height, timestamps, and hash feeds
-- **Gas Fee Inspector**: Real-time base fee and priority fee telemetry
-- **RPC Health**: Roundtrip latency metrics and failover states
-- **SSE Activity Feed**: Transaction lifecycle logs and compiler notices
+This opens `http://127.0.0.1:4000` and streams:
+- **Block & Network Status**: Live block height and configured RPC endpoints
+- **Gas Fee Inspector**: Real-time EIP-1559 base fee, priority fee, and legacy gas price
+- **RPC Health**: Endpoint list and connection status (`/api/status`, `/api/rpc`)
+- **SSE Activity Feed**: Live block and gas updates pushed every 4 seconds via `/events`
 
 ### Step 7: Send Payments via the TypeScript SDK
 
-You can also import `vx3` programmatically into your application backend or script:
+You can also import `vx3` programmatically into your application backend or script (supporting native Node.js ESM, CommonJS, and browser bundles):
 
 ```typescript
-import { vx } from "vx3";
+import vx from "vx3";
+
+const rpcUrl = vx.getRpcUrl();
 
 // 1. Fetch live network fees
-const gas = await vx.getGasFees();
-console.log(`Current base fee: ${gas.baseFee} gwei`);
+const gas = await vx.getGasFees(rpcUrl);
+console.log(`Current base fee: ${gas.baseFeePerGasGwei} gwei`);
 
 // 2. Submit an optimized payment transaction
-const receipt = await vx.payment.sendPayment({
+const { txHash, receipt } = await vx.payment.sendPayment({
+  rpcUrl,
+  privateKey: process.env.PRIVATE_KEY!,
   to: "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
   amountEth: "0.05",
 });
 
-console.log(`Payment confirmed in block #${receipt.blockNumber}`);
+console.log(`Payment ${txHash} confirmed in block #${receipt?.blockNumber}`);
 ```
 
 ---
@@ -210,4 +219,3 @@ Now that you have your environment set up and know the core commands:
 - [Why vx3?](/why-vx3) — Learn about the architectural motivation and how vx3 simplifies dApp development.
 - [Command Reference](/commands) — Comprehensive flags and options for all CLI commands.
 - [API Reference](/api) — Detailed SDK documentation and React UI components.
-- [Crypto Regulations Guide](/legal) — Key regulatory insights for token developers.
